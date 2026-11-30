@@ -1,7 +1,7 @@
 
 services:
   traefik-manager:
-    image: ghcr.io/chr0nzz/traefik-manager:1.15.2@sha256:8c88f80d2679cffa4149e713dff6c166dbebd457c0c8df2503cc573302ae7b4e
+    image: ghcr.io/chr0nzz/traefik-manager:1.15.9@sha256:d05e430b4c4036d3697bf073344caf3a66fb6ae2d19223781893158824700d35
     container_name: traefik-manager
     restart: unless-stopped
     security_opt:
