@@ -704,9 +704,11 @@ For a local check, use Python 3.10+ with the pinned dependency in
 [requirements.txt](.github/scripts/requirements.txt) and Docker Compose with
 `config --no-env-resolution` and `--no-path-resolution` support. The checker
 supports independent stack files; `include` and `extends` are rejected to avoid
-loading additional settings sources. New required settings may need a typed
-dummy value in the checker; a passing dummy check is not a check of actual
-Portainer settings. Dependabot also reviews the checker dependency weekly.
+loading additional settings sources. For image comparison against older Brisa
+revisions, the checker reads the former dashboard fragment from the base commit.
+New required settings may need a typed dummy value in the checker. The check
+leaves actual Portainer settings untested. Dependabot reviews the checker
+dependency weekly.
 
 From the repository root on **Windows/PowerShell**:
 
