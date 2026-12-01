@@ -121,7 +121,8 @@ services:
       - --chromium-allow-list=file:///tmp/.*
 
   tika:
-    image: apache/tika:4.1.0@sha256:06bcdbd09aca073293e5a171ad161418cc93c91d58d9e4e205064eade84889d4
+    # Paperless 3.3.0 uses Tika 3.x multipart endpoints removed in Tika 4.
+    image: apache/tika:3.4.0.0@sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
     container_name: paperless-tika
     restart: unless-stopped
     security_opt:

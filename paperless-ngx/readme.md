@@ -10,6 +10,8 @@ binds that named volume to `/mnt/SSD/Containers/paperless/db` on the host.
 Use the existing `paperless-ngx` Compose project to reuse that volume.
 Before redeploying through Portainer, verify the recovery backup and confirm
 the stack is using the updated Git revision.
+See the [PostgreSQL 18 migration runbook](POSTGRESQL-18-UPGRADE.md) for the
+previous cutover, recovery evidence, and upgrade procedure.
 
 ## Services
 
