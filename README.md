@@ -568,7 +568,7 @@ Services are configured to use persistent storage at `/mnt/SSD/Containers/`:
 - **Paperless Media**: `/mnt/SSD/Containers/paperless/media`
 - **Paperless Consume**: `/mnt/SSD/Containers/paperless/consume`
 - **Paperless Export**: `/mnt/SSD/Containers/paperless/export`
-- **Paperless Database**: `/mnt/SSD/Containers/paperless/db`
+- **Paperless PostgreSQL 18 Database**: `/mnt/SSD/Containers/paperless/db`. See the [Paperless deployment note](paperless-ngx/readme.md) for the volume and mount.
 - **Paperless Redis**: `/mnt/SSD/Containers/paperless/redis`
 - **Home Assistant Config**: `/mnt/SSD/Containers/homeassistant`
 - **Tdarr Server Data**: `/mnt/SSD/Containers/tdarr/server`
@@ -596,7 +596,7 @@ Services are configured to use persistent storage at `/mnt/SSD/Containers/`:
 - **Technitium Logs**: `/mnt/SSD/Containers/technitium/logs`
 - **Homarr Data**: `/mnt/SSD/Containers/homarr`
 - **n8n Data**: `/mnt/SSD/Containers/n8n/data`
-- **n8n Database**: `/mnt/SSD/Containers/n8n/postgres`
+- **n8n PostgreSQL 18 Database**: `/mnt/SSD/Containers/n8n/postgres18`
 - **ntopng Data**: `/mnt/SSD/Containers/ntopng`
 - **ntopng Redis**: `/mnt/SSD/Containers/ntopng/redis`
 - **RomM Resources**: `/mnt/SSD/Containers/romm/resources`
@@ -614,9 +614,9 @@ Ensure this path exists and has appropriate permissions before deploying service
 
 Services are deployed and managed via **Portainer GitOps**:
 
-1. Push changes to this repository on GitHub
-2. Portainer polls GitHub every 5 minutes and automatically pulls changes and redeploys affected stacks
-3. For immediate deployment (e.g. during troubleshooting), trigger a manual **Force Update** in Portainer
+1. Publish changes to the repository and branch configured for the stack in Portainer.
+2. For stacks with Git polling enabled, Portainer checks for changes at the configured interval and redeploys when it detects an update.
+3. For stacks without polling, or to deploy immediately, review the incoming revision and trigger a manual **Force Update** in Portainer.
 
 For Portainer deployments, settings are stored per-stack in Portainer. Host CLI
 examples instead require a private `.env` (or equivalent exported settings) and
@@ -657,7 +657,7 @@ Keep image references literal in Compose. Even where Dependabot parses a
 an updated default ineffective. Printventory's image is now managed directly
 in Compose, not through `PRINTVENTORY_VERSION`.
 
-> **Merging a Dependabot PR deploys it.** Portainer polls `main` and redeploys changed stacks within about 5 minutes (see [Deployment](#deployment)). Read the release notes and take any pre-upgrade backup (e.g. a database dump) **before** merging. Postgres major-version bumps need a dump and restore, not a plain merge.
+> **Merging a Dependabot PR can trigger a deployment.** Check the stack's Git repository, branch, and polling settings before merging (see [Deployment](#deployment)). Review the release notes and take any required backup first. Plan a supported migration before changing the PostgreSQL major version, such as a logical dump and restore.
 
 To update a pinned image, review the upstream release notes, migration
 requirements, and backups, then review a Dependabot PR or change the image

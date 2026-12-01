@@ -82,6 +82,9 @@ Use `openssl rand -hex 32` for the password (base64 breaks URL parsing).
 
 ### Update
 
+Review the release and update the image reference in `compose.yaml` before
+running these commands. See the [image update guide](../README.md#image-updates).
+
 ```bash
 docker compose pull
 docker compose up -d

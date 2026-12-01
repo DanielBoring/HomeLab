@@ -10,7 +10,7 @@ Images in `compose.yaml` are frozen to the inventoried builds. See the [image up
 
 | Setting | Value |
 |---|---|
-| Image | `traefik:v3.7.13` |
+| Image | `traefik:v3.8.0` |
 | IP | `10.0.5.5` (macvlan — dedicated LAN IP) |
 | HTTP port | 80 |
 | HTTPS port | 443 |
@@ -289,7 +289,7 @@ Back up the static configuration, the complete installed dynamic directory, and 
 
 ### Update image
 
-The image is pinned to `v3.7.13`. Change the tag in `compose.yaml` before upgrading to another release, and review the [v3 migration guide](https://doc.traefik.io/traefik/v3.7/migrate/v3/).
+The image is pinned to `v3.8.0` by tag and digest. Before upgrading, review the [v3 migration guide](https://doc.traefik.io/traefik/v3.8/migrate/v3/) and update both the tag and digest in `compose.yaml`.
 
 ```bash
 docker compose pull traefik

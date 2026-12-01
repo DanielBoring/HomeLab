@@ -2,7 +2,10 @@
 
 Homarr is a self-hosted dashboard for organizing homelab apps and services. It provides a drag-and-drop UI, built-in Docker integration, health/status widgets, and app tiles without maintaining a large YAML dashboard by hand.
 
-Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
+This checkout pins the Homarr image by digest in [compose.yaml](compose.yaml).
+The running TrueNAS stack uses the HomeLab-Private Compose file with the
+`:latest` tag, as verified on 2026-11-30. Update the Compose file for the
+stack you intend to deploy using the [image update guide](../README.md#image-updates).
 
 ## Architecture
 

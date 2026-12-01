@@ -91,6 +91,9 @@ These variables are disabled by default. **Note:** DPI, events, alarms, and anom
 
 ### Update image
 
+Review the release and update the image reference in `compose.yaml` before
+running these commands. See the [image update guide](../README.md#image-updates).
+
 ```bash
 docker compose pull
 docker compose up -d

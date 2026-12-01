@@ -84,10 +84,11 @@ The following plugins are pre-installed at startup:
 
 ## Maintenance
 
-```bash
-# Update image
-docker compose pull && docker compose up -d
+Review the release and update the image reference in `compose.yaml` before
+running these commands. See the [image update guide](../README.md#image-updates).
 
+```bash
+docker compose pull && docker compose up -d
 ```
 
 Before updates review plugin compatibility and take a consistent backup. Stop
