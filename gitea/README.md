@@ -11,7 +11,7 @@ Gitea is a self-hosted, lightweight Git service — think GitHub but running on 
 
 Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
 
-## Deployment status and adoption gate (2026-11-01)
+## PostgreSQL 18 cutover and deployment status
 
 Gitea is live on TrueNAS in Portainer stack **195**, environment **35**. The
 PostgreSQL **17.11 to 18.6** migration completed on 2026-11-01. Gitea remains
@@ -19,7 +19,8 @@ PostgreSQL **17.11 to 18.6** migration completed on 2026-11-01. Gitea remains
 The fresh cutover dump restored successfully; counts remained **1 user, 11
 repository records and 0 issues**. Collation matched, `ANALYZE` and a full native
 `pg_dump` reread passed, both containers are healthy, and HTTPS health returned
-200 with certificate validation. Human login/clone acceptance remains pending.
+200 with certificate validation. The cutover record left manual login and
+clone acceptance pending.
 
 The first PG18 startup was blocked by an intermediate `db/18` directory owned
 by root with mode 700 under NFSv4 inheritance. Changing only that new directory
@@ -37,12 +38,10 @@ The backup and current bare-repository path sets both contain the same 10 paths
 (including one wiki). Two empty mirror records lacked main bare paths
 in both inventories; the DB/FS count difference is pre-existing.
 
-**Keep GitOps/image auto-updates off until acceptance and explicit adoption.**
-`main` still selects PG17 while the live stack runs PG18. Merge and Portainer
-adoption require separate coordination; do not let the old Git configuration
-redeploy over the new cluster. No main merge or automatic polling change has
-been performed. This is a completed controlled migration, not an empty-data
-installation or a claim of fully verified backup metadata recovery.
+As verified on 2026-11-30, `main` selects PostgreSQL 18.6, Portainer stack
+195 tracks the merged revision on `main`, and the running database image
+matches the Compose pin. Keep the PostgreSQL 17 files and cutover backups
+available for the documented rollback procedure.
 
 ## Architecture
 
@@ -60,7 +59,7 @@ Internet / LAN
 ```
 
 - **gitea** — main application container. Serves the web UI, git-over-HTTPS, and SSH
-- **gitea-db** — PostgreSQL 17 database on an internal `gitea` bridge network
+- **gitea-db** — PostgreSQL 18.6 database on the internal `gitea` bridge network
 - Web traffic goes through Traefik with TLS termination
 - SSH is port-forwarded directly from the host (not proxied through Traefik)
 - Both containers communicate over the internal `gitea` network; only `gitea` joins the external `traefik` network
@@ -533,7 +532,7 @@ live preflight/isolated-restore/acceptance gates, not assumed successes.
 
 ## Backup and recovery
 
-For the inventoried live PostgreSQL 17 stack, [backup-before-pg18.sh](backup-before-pg18.sh)
+For an inventory-matching PostgreSQL 17 deployment before cutover, [backup-before-pg18.sh](backup-before-pg18.sh)
 creates private logical/cold backups and saves the original images; it does not
 migrate or upgrade anything. Download the reviewed script **outside** the empty
 backup directory. It requires explicit confirmation that GitOps is paused and

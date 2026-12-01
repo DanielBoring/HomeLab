@@ -14,7 +14,7 @@ Browser → Traefik (TLS + lan-only) → n8n :5678
                                     n8n-postgres :5432
 ```
 
-Two containers on a private `n8n` bridge network. Postgres is not exposed outside that network — only n8n can reach it. Traefik handles TLS termination and LAN-IP restriction.
+n8n and PostgreSQL 18.6 Alpine communicate over the private `n8n` bridge network. Only n8n also joins the shared `traefik` network. Traefik handles TLS termination and LAN-IP restriction for its HTTPS route.
 
 n8n runs as the internal `node` user (UID/GID 1000). A root-created bind directory
 does not inherit the image's ownership; prepare writable storage before startup.
@@ -25,7 +25,7 @@ Run Bash on the Linux host from `n8n/`. Deploy Traefik first.
 For **fresh directories only**:
 
 ```bash
-mkdir -p /mnt/SSD/Containers/n8n/{data,postgres}
+mkdir -p /mnt/SSD/Containers/n8n/{data,postgres18}
 chown 1000:1000 /mnt/SSD/Containers/n8n/data
 ```
 
@@ -79,7 +79,12 @@ On first access n8n will prompt you to create an owner account. Complete this im
 | Path | Contents |
 |---|---|
 | `/mnt/SSD/Containers/n8n/data` | App settings/key material and filesystem-backed binary data where configured |
-| `/mnt/SSD/Containers/n8n/postgres` | Authoritative workflows, executions and encrypted credentials in PostgreSQL |
+| `/mnt/SSD/Containers/n8n/postgres18` | PostgreSQL 18 data, including workflows, executions and encrypted credentials. Mounted at `/var/lib/postgresql`. |
+
+For a deployment upgrading from PostgreSQL 16, preserve the old `postgres`
+directory and migrate its data into the new PostgreSQL 18 cluster using a
+logical dump and restore. Starting with an empty `postgres18` directory
+initializes a fresh database.
 
 ## Updating
 

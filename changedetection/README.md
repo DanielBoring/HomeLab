@@ -115,10 +115,11 @@ mailto://user:password@smtp.host/to@address
 
 ## Maintenance
 
-```sh
-# Update images
-docker compose pull && docker compose up -d
+Review the release and update the image references in `compose.yaml` before
+running these commands. See the [image update guide](../README.md#image-updates).
 
+```sh
+docker compose pull && docker compose up -d
 ```
 
 Before image changes review both the app and browser compatibility and take a

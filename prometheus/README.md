@@ -82,10 +82,11 @@ Trade-offs to be aware of:
 
 ## Maintenance
 
-```bash
-# Update image
-docker compose pull && docker compose up -d
+Review the release and update the image reference in `compose.yaml` before
+running these commands. See the [image update guide](../README.md#image-updates).
 
+```bash
+docker compose pull && docker compose up -d
 ```
 
 Ownership/copy steps are for fresh setup; compare existing host config before

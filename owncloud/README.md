@@ -94,12 +94,12 @@ against old user data.
 
 ## Upgrading
 
-OCIS includes automatic data migrations on startup. To upgrade:
+oCIS runs data migrations on startup. Back up both volumes, review the
+release, and update the pinned image in `compose.yaml` before running these
+commands. See the [image update guide](../README.md#image-updates).
 
 ```bash
 docker compose pull
 docker compose up -d
 docker compose logs -f ocis  # watch for migration output
 ```
-
-Always back up both volumes before a major version upgrade.
