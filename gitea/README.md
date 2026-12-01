@@ -19,8 +19,12 @@ PostgreSQL **17.11 to 18.6** migration completed on 2026-11-01. Gitea remains
 The fresh cutover dump restored successfully; counts remained **1 user, 11
 repository records and 0 issues**. Collation matched, `ANALYZE` and a full native
 `pg_dump` reread passed, both containers are healthy, and HTTPS health returned
-200 with certificate validation. The cutover record left manual login and
-clone acceptance pending.
+200 with certificate validation.
+
+Post-upgrade acceptance passed on 2026-12-01. A fresh browser sign-in
+reached the authenticated Gitea dashboard. A shallow HTTPS clone of the
+Gitea-hosted HomeLab mirror checked out `main` at `379dd311` and passed
+`git fsck --connectivity-only`.
 
 The first PG18 startup was blocked by an intermediate `db/18` directory owned
 by root with mode 700 under NFSv4 inheritance. Changing only that new directory
