@@ -84,6 +84,9 @@ Node Exporter instance running on the TrueNAS Docker host, exposing host-level C
 - **Port**: 9100 (Prometheus scrape endpoint — monitoring network only)
 - **Requires**: `prometheus` stack deployed first (joins the `monitoring` network)
 
+### Brisa
+[Brisa fan-control stack](brisa/compose.yaml)
+
 ### Semaphore
 Self-hosted UI for running Ansible, Terraform, and OpenTofu playbooks with scheduling and access control.
 
@@ -229,11 +232,11 @@ Document management system — scan, index, and archive documents with OCR and f
 - **Documentation**: See [paperless-ngx/readme.md](paperless-ngx/readme.md)
 
 ### Open WebUI
-Web UI for interacting with self-hosted LLM models via Ollama.
+Web UI for interacting with self-hosted models via LM Studio.
 
 - **Location**: [`/openwebui`](openwebui/)
 - **Access**: `https://<OPENWEBUI_DOMAIN>` (via Traefik)
-- **Ollama host**: Remote instance at `<OLLAMA_HOST>:11434`
+- **Model backend** runs on the Windows PC at `LM_STUDIO_BASE_URL`.
 - **Documentation**: See [openwebui/README.md](openwebui/README.md)
 
 ### NetBox
@@ -427,6 +430,7 @@ HomeLab/
 ├── ntopng/                         # Real-time network traffic monitoring
 ├── prometheus-proxmox-exporter/    # Proxmox VE metrics exporter
 ├── prometheus-truenas-exporter/    # TrueNAS host node exporter
+├── brisa/                          # IT8613E controller and Brisa dashboard
 ├── dozzle/                         # Real-time Docker log viewer
 ├── uptime-kuma/                    # Uptime monitoring (HTTP, TCP, DNS)
 ├── scrutiny/                       # S.M.A.R.T. drive health monitoring
@@ -439,7 +443,7 @@ HomeLab/
 ├── retroarch/                      # Browser-accessible RetroArch GUI
 ├── romm/                           # ROM library manager and scraper
 ├── changedetection/                # Website change detection and monitoring
-├── openwebui/                      # Web UI for Ollama LLM models
+├── openwebui/                      # Web UI for LM Studio models
 ├── owncloud/                       # ownCloud Infinite Scale
 ├── linkwarden/                     # Bookmark manager
 ├── karakeep/                       # Bookmark/read-it-later service
@@ -700,9 +704,11 @@ For a local check, use Python 3.10+ with the pinned dependency in
 [requirements.txt](.github/scripts/requirements.txt) and Docker Compose with
 `config --no-env-resolution` and `--no-path-resolution` support. The checker
 supports independent stack files; `include` and `extends` are rejected to avoid
-loading additional settings sources. New required settings may need a typed
-dummy value in the checker; a passing dummy check is not a check of actual
-Portainer settings. Dependabot also reviews the checker dependency weekly.
+loading additional settings sources. For image comparison against older Brisa
+revisions, the checker reads the former dashboard fragment from the base commit.
+New required settings may need a typed dummy value in the checker. The check
+leaves actual Portainer settings untested. Dependabot reviews the checker
+dependency weekly.
 
 From the repository root on **Windows/PowerShell**:
 

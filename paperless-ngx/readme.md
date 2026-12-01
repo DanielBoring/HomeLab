@@ -4,14 +4,21 @@ Self-hosted document management system. OCRs, indexes, and archives documents �
 
 Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
 
-**Existing PostgreSQL 17 installations:** follow the [PostgreSQL 18 migration runbook](POSTGRESQL-18-UPGRADE.md) before deploying this Compose. Changing the image and mount without a logical restore does not upgrade the database.
+The running TrueNAS database was verified on 2026-11-30. It uses PostgreSQL
+18.6 and mounts `paperless-ngx_paperless-db` at `/var/lib/postgresql`. Docker
+binds that named volume to `/mnt/SSD/Containers/paperless/db` on the host.
+Use the existing `paperless-ngx` Compose project to reuse that volume.
+Before redeploying through Portainer, verify the recovery backup and confirm
+the stack is using the updated Git revision.
+See the [PostgreSQL 18 migration runbook](POSTGRESQL-18-UPGRADE.md) for the
+previous cutover, recovery evidence, and upgrade procedure.
 
 ## Services
 
 | Service | Port | Description |
 |---|---|---|
 | webserver | 8000 | Web UI and REST API (proxied via Traefik) |
-| db | internal | PostgreSQL 18 — document metadata and state |
+| db | internal | PostgreSQL 18.6 — document metadata and state |
 | broker | internal | Redis 7 — task queue for Celery workers |
 | tika | internal | Apache Tika — text extraction from Office documents |
 | gotenberg | internal | Gotenberg — Office-to-PDF conversion via Chromium |
@@ -28,16 +35,12 @@ and do not chown PostgreSQL/Redis state to the app's UID.
 
 ```bash
 mkdir -p /mnt/SSD/Containers/paperless/{data,media,consume,export,redis}
-mkdir -p /mnt/SSD/Containers/paperless/db/18/docker
-# Fresh PG18 storage only: prepare the full parent tree for image UID/GID 999.
-chown 999:999 /mnt/SSD/Containers/paperless/db{,/18,/18/docker}
-chmod 700 /mnt/SSD/Containers/paperless/db{,/18,/18/docker}
+mkdir -p /mnt/SSD/Containers/paperless/db
 chown -R 3001:3001 /mnt/SSD/Containers/paperless/data
 chown -R 3001:3001 /mnt/SSD/Containers/paperless/media
 chown -R 3001:3001 /mnt/SSD/Containers/paperless/consume
 chown -R 3001:3001 /mnt/SSD/Containers/paperless/export
-# PostgreSQL and Redis manage their internal users; do not blanket-chown them.
-# On TrueNAS, also run the isolated UID 999 ACL access probe in the migration runbook.
+# PostgreSQL and Redis manage their internal users; do not blanket-chown them
 ```
 
 ### 2. Generate secrets
@@ -99,7 +102,7 @@ Commented-out options in `compose.yaml`:
 | Originals, archive PDFs, thumbnails | `/mnt/SSD/Containers/paperless/media` |
 | Consumption inbox | `/mnt/SSD/Containers/paperless/consume` |
 | Export / backup output | `/mnt/SSD/Containers/paperless/export` |
-| PostgreSQL 18 parent mount (`18/docker` is PGDATA) | `/mnt/SSD/Containers/paperless/db` |
+| PostgreSQL data | `/mnt/SSD/Containers/paperless/db` |
 | Redis data | `/mnt/SSD/Containers/paperless/redis` |
 
 ## Consuming Documents
@@ -116,8 +119,7 @@ Other methods: web UI upload, REST API, email (configure in Admin → Mail).
 
 Review application/database migrations and preserve the full recovery set
 before changing literal image tag/digest references; pulling the same pins is
-not an upgrade. For PostgreSQL 17 to 18, use the [migration runbook](POSTGRESQL-18-UPGRADE.md),
-which preserves the original app pin and coordinates the data restore.
+not an upgrade.
 
 ```bash
 docker compose pull
@@ -184,8 +186,7 @@ Detects missing originals, checksum mismatches, missing thumbnails, and permissi
 
 Pause consumption/automation and stop every writer before preserving the entire
 `/mnt/SSD/Containers/paperless` tree consistently with original images/settings.
-Use the [shared cold restore procedure](../README.md#backing-up-data) and the
-[PostgreSQL 18 migration runbook](POSTGRESQL-18-UPGRADE.md). Start
+Use the [shared cold restore procedure](../README.md#backing-up-data), start
 PostgreSQL/broker before the web app, and verify login, document downloads,
 metadata and the sanity checker before resuming consumption. Restore exports
 only into a deliberately fresh compatible instance; do not import over live

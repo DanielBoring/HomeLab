@@ -68,13 +68,18 @@ def compose_files(root, base_ref=None):
     })
 
 
-def parse_document(text):
+def load_document(text):
     try:
         document = yaml.safe_load(text)
     except yaml.YAMLError as error:
         raise ValidationError(f"Invalid Compose YAML: {error.problem}") from error
     if not isinstance(document, dict):
         raise ValidationError("Compose YAML must be a mapping.")
+    return document
+
+
+def parse_document(text):
+    document = load_document(text)
     if "include" in document:
         raise ValidationError("include is unsupported: use an independent stack file.")
     services = document.get("services", {})
@@ -226,6 +231,30 @@ def render_images(root, file, text, config_directory):
     return images
 
 
+def base_compose_text(root, base_ref, file):
+    text = run(["git", "show", f"{base_ref}:{file}"], root=root)
+    if file != "brisa/compose.yaml":
+        return text
+
+    # Older Brisa revisions included the dashboard. Resolve that one fragment
+    # from the same commit so proposed stacks still require independent files.
+    document = load_document(text)
+    if document.get("include") != ["dashboard.compose.yaml"]:
+        return text
+
+    dashboard = parse_document(run(
+        ["git", "show", f"{base_ref}:brisa/dashboard.compose.yaml"], root=root,
+    ))
+    if dashboard.keys() != {"configs"} or not isinstance(dashboard["configs"], dict):
+        raise ValidationError("The Brisa dashboard fragment on the base commit must contain only configs.")
+    configs = document.setdefault("configs", {})
+    if not isinstance(configs, dict) or configs.keys() & dashboard["configs"].keys():
+        raise ValidationError("The Brisa dashboard fragment conflicts with configs on the base commit.")
+    configs.update(dashboard["configs"])
+    del document["include"]
+    return yaml.safe_dump(document, sort_keys=False)
+
+
 def image_changes(before, after):
     changes = []
     for file in sorted(before.keys() | after.keys()):
@@ -308,7 +337,7 @@ def main():
                 ["git", "rev-parse", "--verify", f"{arguments.base_ref}^{{commit}}"], root=root,
             ).strip()
             for file in compose_files(root, base_ref):
-                text = run(["git", "show", f"{base_ref}:{file}"], root=root)
+                text = base_compose_text(root, base_ref, file)
                 before[file] = render_images(root, file, text, config_directory)
     changes = image_changes(before, after) if arguments.base_ref and not errors else []
     summary = [

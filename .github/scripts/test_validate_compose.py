@@ -4,7 +4,7 @@ import io
 import json
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 import validate_compose as checker
 
@@ -195,6 +195,53 @@ services:
         run.return_value = "removed/compose.yaml\0new/compose.yaml\0new/README.md\0"
         with patch.object(Path, "is_file", side_effect=[False, True]):
             self.assertEqual(checker.compose_files(Path.cwd()), ["new/compose.yaml"])
+
+
+class BaseComposeTests(unittest.TestCase):
+    @patch.object(checker, "run")
+    def test_reads_legacy_brisa_dashboard_configs_from_the_same_commit(self, run):
+        run.side_effect = [
+            "include: [dashboard.compose.yaml]\nservices: {}\nconfigs: {guard: {content: guard-script}}",
+            "configs: {dashboard: {content: dashboard-script}}",
+        ]
+        root = Path.cwd()
+        text = checker.base_compose_text(root, "base-sha", "brisa/compose.yaml")
+        self.assertEqual(checker.parse_document(text)["configs"], {
+            "guard": {"content": "guard-script"},
+            "dashboard": {"content": "dashboard-script"},
+        })
+        self.assertEqual(run.call_args_list, [
+            call(["git", "show", "base-sha:brisa/compose.yaml"], root=root),
+            call(["git", "show", "base-sha:brisa/dashboard.compose.yaml"], root=root),
+        ])
+
+    @patch.object(checker, "run")
+    def test_other_baseline_includes_remain_unsupported(self, run):
+        for file, include in (
+            ("other/compose.yaml", "dashboard.compose.yaml"),
+            ("brisa/compose.yaml", "other.compose.yaml"),
+        ):
+            with self.subTest(file=file, include=include):
+                run.reset_mock()
+                run.return_value = f"include: [{include}]\nservices: {{}}"
+                text = checker.base_compose_text(Path.cwd(), "base-sha", file)
+                with self.assertRaisesRegex(checker.ValidationError, "include is unsupported"):
+                    checker.parse_document(text)
+                run.assert_called_once()
+
+    @patch.object(checker, "run")
+    def test_rejects_extra_sections_and_duplicate_configs_in_legacy_dashboard(self, run):
+        for fragment in (
+            "services: {}\nconfigs: {}",
+            "configs: {guard: {content: other-script}}",
+        ):
+            with self.subTest(fragment=fragment):
+                run.side_effect = [
+                    "include: [dashboard.compose.yaml]\nconfigs: {guard: {content: guard-script}}",
+                    fragment,
+                ]
+                with self.assertRaises(checker.ValidationError):
+                    checker.base_compose_text(Path.cwd(), "base-sha", "brisa/compose.yaml")
 
 
 class ComposeIntegrationTests(unittest.TestCase):

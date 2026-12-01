@@ -30,6 +30,18 @@ Approximate observed sizes: `db` 30 MB, `data` 3.8 MB, `media` 2.5 KB; the
 other three directories are smaller. These are a snapshot, not substitute
 for a fresh cutover inventory.
 
+## Acceptance update (2026-11-30)
+
+The PostgreSQL 18.6 configuration and parent volume mount are on `main` via
+[#30](https://github.com/DanielBoring/HomeLab/pull/30). A disposable image-only
+scan passed live OCR, search, PDF archival and the document sanity checker. A
+live DOCX exposed the Tika 4 incompatibility with Paperless 3.3.0. A separate
+acceptance stack with the exact Paperless, PostgreSQL, Redis and Gotenberg
+images and the proposed Apache Tika `3.4.0.0` digest passed DOCX ingestion,
+text extraction, original checksum, full-text search, thumbnail generation,
+PDF archival and the document sanity checker. Verify the live stack again
+once it is redeployed with that pin.
+
 ## Live maintenance status (2026-11-02)
 
 The operator used the approved **same-pool** recovery plan. This protects
