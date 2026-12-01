@@ -4,12 +4,19 @@ Self-hosted document management system. OCRs, indexes, and archives documents �
 
 Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
 
+The running TrueNAS database was verified on 2026-11-30. It uses PostgreSQL
+18.6 and mounts `paperless-ngx_paperless-db` at `/var/lib/postgresql`. Docker
+binds that named volume to `/mnt/SSD/Containers/paperless/db` on the host.
+Use the existing `paperless-ngx` Compose project to reuse that volume.
+Before redeploying through Portainer, verify the recovery backup and confirm
+the stack is using the updated Git revision.
+
 ## Services
 
 | Service | Port | Description |
 |---|---|---|
 | webserver | 8000 | Web UI and REST API (proxied via Traefik) |
-| db | internal | PostgreSQL 17 — document metadata and state |
+| db | internal | PostgreSQL 18.6 — document metadata and state |
 | broker | internal | Redis 7 — task queue for Celery workers |
 | tika | internal | Apache Tika — text extraction from Office documents |
 | gotenberg | internal | Gotenberg — Office-to-PDF conversion via Chromium |
