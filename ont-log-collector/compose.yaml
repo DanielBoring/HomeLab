@@ -1,6 +1,7 @@
 services:
   relay:
-    build: .
+    image: ont-log-collector-relay:2026.12.04-1
+    pull_policy: never
     environment:
       ONT_HOST: ${ONT_HOST:?Set ONT_HOST to the ONT management IPv4 address}
       ONT_LOG_HOSTNAME: ${ONT_LOG_HOSTNAME:?Set ONT_LOG_HOSTNAME to the Loki host label}
