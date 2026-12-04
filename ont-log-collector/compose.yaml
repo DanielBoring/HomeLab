@@ -1,0 +1,31 @@
+services:
+  relay:
+    build: .
+    environment:
+      ONT_HOST: ${ONT_HOST:?Set ONT_HOST to the ONT management IPv4 address}
+      ONT_LOG_HOSTNAME: ${ONT_LOG_HOSTNAME:?Set ONT_LOG_HOSTNAME to the Loki host label}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: ${ONT_SSH_DIR:?Set ONT_SSH_DIR to the absolute path on the Docker host}
+        target: /run/ont-ssh
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - monitoring
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "2"
+
+networks:
+  monitoring:
+    external: true
