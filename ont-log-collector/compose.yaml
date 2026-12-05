@@ -27,6 +27,27 @@ services:
         max-size: "2m"
         max-file: "2"
 
+  ont-metrics:
+    image: ont-metrics-exporter:2026.12.05-1
+    pull_policy: never
+    environment:
+      ONT_HOST: ${ONT_HOST:?Set ONT_HOST to the ONT management IPv4 address}
+      ONT_TLS_SHA256: ${ONT_TLS_SHA256:?Set ONT_TLS_SHA256 to the ONT certificate fingerprint}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - monitoring
+    logging:
+      driver: json-file
+      options:
+        max-size: "2m"
+        max-file: "2"
+
 networks:
   monitoring:
     external: true

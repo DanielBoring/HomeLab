@@ -27,6 +27,11 @@ scrape_configs:
     static_configs:
       - targets: ["loki:3100"]
 
+  - job_name: ont
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ["ont-metrics:9789"]
+
   - job_name: pve
     static_configs:
       - targets:
