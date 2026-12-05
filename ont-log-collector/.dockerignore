@@ -1,3 +1,5 @@
 *
 !Dockerfile
 !relay.py
+!Dockerfile.metrics
+!metrics.py
