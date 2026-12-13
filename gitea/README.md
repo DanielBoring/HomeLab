@@ -86,8 +86,9 @@ Internet / LAN
 ## Prerequisites
 
 The following prerequisites and Quick Start are for a **new installation only**.
-For the existing live stack, preserve all settings/keys and use the migration
-procedure; do not run the first-install wizard or generate replacement secrets.
+For existing data, preserve all settings and keys. Verify the running major
+version before choosing the [18.x patch](#patching-postgresql-18) or the
+[17 to 18 migration](#postgresql-17-to-18). Never repeat the setup wizard.
 
 Create the host directories before starting:
 Traefik must already own the external `traefik` bridge. Run Linux/Bash commands
@@ -187,15 +188,36 @@ application `/data` tree and PostgreSQL are required for recovery.
 
 ### Patching PostgreSQL 18
 
-Keep the existing database volume. Pause mirrors, runners and writes, then
-verify a consistent backup of the database, repositories, LFS and settings.
-Review the [18.7 index and backup guidance](https://www.postgresql.org/docs/18/release-18-7.html).
-Use a verified recovery copy independent of older PostgreSQL incremental
-backups. If using that feature, take a new full backup after patching
-before resuming incremental backups. Check C extension builds before
-updating and rebuild affected indexes afterward.
-After patching, check the server version, sign in and test a clone and Git integrity.
-The migration helper below targets the original 18.6 cutover only.
+[Gitea 1.27](https://docs.gitea.com/1.27/installation/database-prep/) supports
+PostgreSQL 12 and later. For **18.6 → 18.7**, keep the project, database volume
+and `18/docker` path. Skip the 17 → 18 helpers. Rehearse the patch and rollback
+on an isolated restore with external traffic and automation blocked.
+
+1. Record the version, data directory, collation and access permissions.
+   Inventory database records and bare repository paths separately. Check the
+   [18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html)
+   for required server-side C extension rebuilds and affected indexes.
+2. Pause redeployments, mirrors, hooks and runners. Block HTTPS and direct SSH
+   access, drain active work and **stop the `gitea` service**. Keep it stopped
+   throughout backup so repository files and database records stay consistent.
+   Follow [Gitea's backup guidance](https://docs.gitea.com/1.27/administration/backup-and-restore/).
+3. With only `gitea-db` running, save a native `pg_dump` and
+   `pg_dumpall --globals-only` privately. Stop the database cleanly. Preserve
+   the [complete restore set](#backup-and-recovery), including LFS and keys.
+   Verify recovery independently of older PostgreSQL incremental backups.
+4. Confirm the database user can traverse the mounted directories. Start
+   only `gitea-db` with the new pin. Verify an authenticated SQL connection,
+   version, path, collation and existing records. Stop on unexpected
+   initialization or mismatches. Rebuild existing `gist_trgm_ops` and
+   unconstrained `bpchar` B-tree indexes as directed. If using PostgreSQL
+   incremental backups, take a new full backup before resuming them.
+5. Start Gitea with access limited to testers. Compare records and paths
+   against their respective baselines. Test login, HTTPS and SSH clones,
+   `git fsck` and LFS where used. On the isolated copy, recreate both
+   containers and repeat the checks before approving the maintenance plan.
+6. If checks fail, stop both services, preserve the failure and restore the
+   matching original images, files, database and settings. Reconcile any
+   intervening writes before a later rollback.
 
 ### PostgreSQL 17 to 18
 
