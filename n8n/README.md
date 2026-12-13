@@ -89,15 +89,36 @@ initializes a fresh database.
 
 ## Updating
 
-For a PostgreSQL 18 patch, retain the existing `postgres18` directory.
-Pause schedules and webhooks and verify the [backup](#backup), including
-the encryption key. Follow the [18.7 index and backup guidance](https://www.postgresql.org/docs/18/release-18-7.html).
-Use a verified recovery copy independent of older PostgreSQL incremental
-backups. If using that feature, take a new full backup after patching
-before resuming incremental backups. Check C extension builds before
-updating and rebuild affected indexes afterward.
-Confirm the server version, workflow inventory and credential decryption
-before allowing outbound actions.
+### Patching PostgreSQL 18
+
+[n8n's database policy](https://docs.n8n.io/deploy/host-n8n/configure-n8n/choose-n8ns-database.md#supported-postgresql-versions)
+recommends the latest minor release within a supported major. For this
+18.6 → 18.7 patch, retain the `postgres18` mount at `/var/lib/postgresql`.
+Confirm the active data directory is `/var/lib/postgresql/18/docker` before
+proceeding. The [fresh Compose example](https://docs.n8n.io/deploy/host-n8n/install-options/install-using-docker-compose.md)
+overrides `PGDATA` to use a different layout. Copying that override here
+could start an empty database.
+
+1. Check C extension builds and indexes against the
+   [18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html).
+   Rehearse the [restore](#backup) and patch in isolation. Use a recovery set
+   independent of earlier PostgreSQL incremental backups.
+2. Pause deployment automation, schedules and webhooks. Block outbound
+   integrations and client access, including the direct port. Drain executions
+   and take a final cold backup. Leave both services stopped.
+3. Change only the `n8n-postgres` image. Start that service alone. Stop
+   immediately if PostgreSQL initializes a new cluster. Verify
+   version 18.7, the same data directory and expected records through an
+   authenticated connection. Check collation versions, test `uuid-ossp` if
+   installed and rebuild affected indexes as directed. If using PostgreSQL
+   incremental backups, start a new chain with a full backup after patching.
+4. Start the unchanged n8n image with external actions blocked. Check workflow
+   counts, execution history, attachments and credential decryption. Run a
+   harmless manual workflow before restoring access and triggers. On failure,
+   stop the stack, retain the failed state and restore the original images,
+   settings, key and matching data together.
+
+### Updating the application
 
 n8n is pinned to the verified running `2.42.7` image plus its digest. Before
 updating, review release notes and backups, then update the reviewed tag and
@@ -113,8 +134,9 @@ n8n runs database migrations automatically on startup after an image update.
 
 ## Backup
 
-Back up both directories consistently with **n8n and PostgreSQL stopped**, plus
-the original image/Compose settings and encryption key. Follow the
+Back up both directories consistently with **n8n and PostgreSQL stopped**.
+Include any [external binary or execution data](https://docs.n8n.io/deploy/host-n8n/keep-n8n-running/backup-and-restore.md),
+the original image/Compose settings and `N8N_ENCRYPTION_KEY`. Follow the
 [shared cold backup and restore procedure](../README.md#backing-up-data).
 Do not use a hardcoded `pg_dump -U n8n n8n` if your configured account/database
 differs. A logical SQL backup does not replace the app files/key.
