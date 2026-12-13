@@ -22,7 +22,7 @@ previous cutover, recovery evidence, and upgrade procedure.
 | db | internal | PostgreSQL 18.7 — document metadata and state |
 | broker | internal | Redis 7 — task queue for Celery workers |
 | tika | internal | Apache Tika — text extraction from Office documents |
-| gotenberg | internal | Gotenberg — Office-to-PDF conversion via Chromium |
+| gotenberg | internal | Gotenberg — Office-to-PDF conversion via [LibreOffice](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.0/src/paperless_tika/parsers.py#L284-L305) |
 
 `db`, `broker`, `tika`, and `gotenberg` are on an isolated `paperless` bridge network. Only `webserver` is connected to the `traefik` network.
 
