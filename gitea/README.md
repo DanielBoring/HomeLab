@@ -211,6 +211,8 @@ on an isolated restore with external traffic and automation blocked.
    initialization or mismatches. Rebuild existing `gist_trgm_ops` and
    unconstrained `bpchar` B-tree indexes as directed. If using PostgreSQL
    incremental backups, take a new full backup before resuming them.
+   Before starting the app, repeat the [integrity check](#verify-b-tree-metadata)
+   below using the patched server and tools. Keep writers stopped until it passes.
 5. Start Gitea with access limited to testers. Compare records and paths
    against their respective baselines. Test login, HTTPS and SSH clones,
    `git fsck` and LFS where used. On the isolated copy, recreate both
@@ -218,6 +220,34 @@ on an isolated restore with external traffic and automation blocked.
 6. If checks fail, stop both services, preserve the failure and restore the
    matching original images, files, database and settings. Reconcile any
    intervening writes before a later rollback.
+
+#### Verify B-tree metadata
+
+On a restored copy, run the same checks before and after the patch. Allow
+for locks and verify the database identity first. The command below assumes
+the container's local socket accepts this role. It requires the matching
+`amcheck` extension in the selected database. Installing it changes the
+database. Arrange that separately and stop if it is unavailable.
+
+```sh
+docker exec --user postgres gitea-db pg_amcheck -w -U gitea -d gitea \
+  --heapallindexed --parent-check --jobs=1
+```
+
+The [18.7 notes](https://www.postgresql.org/docs/18/release-18-7.html)
+exclude fixed-width `CHAR(n)` from the specific trailing-space risk. A
+separate check can still report that a B-tree metapage incorrectly marks
+deduplication as safe. This message alone does not prove lost rows.
+
+For that diagnostic, match each index against the database catalog and
+confirm its schema, B-tree access method, fixed-width key and owning table.
+Use [REINDEX INDEX](https://www.postgresql.org/docs/18/sql-reindex.html)
+only for confirmed objects, with schema-qualified, quoted names and bounded
+lock waits. Rehearse the exact list on the copy. Never reuse another
+database's names or rely on a fixed count. Investigate other errors
+separately. Repeat the [full check](https://www.postgresql.org/docs/18/app-pgamcheck.html)
+after repairs and after container recreation. Compare a logical data dump
+and repository references to the baseline before allowing traffic.
 
 ### PostgreSQL 17 to 18
 
