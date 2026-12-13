@@ -4,7 +4,8 @@ Self-hosted bookmark manager. Saves links with full-page snapshots, PDFs, and re
 
 Run it when you want bookmarks that outlast the pages they point to and don't live in a browser profile tied to one machine.
 
-Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
+The [Compose file](compose.yaml) pins the application and database images.
+Verify the running versions before applying the [image update guide](../README.md#image-updates).
 
 ## Architecture
 
@@ -97,6 +98,17 @@ external provider callback settings against that path before redeployment.
 | PostgreSQL data | `/mnt/SSD/Containers/linkwarden/db` |
 
 ## Maintenance
+
+### Patching PostgreSQL 16
+
+Compose selects PostgreSQL 16.16 on Alpine 3.24. Keep the existing
+`/var/lib/postgresql/data` mount. Pause writes, verify a matching [backup](#backup)
+of the database, archives and settings, and review the
+[16.16 index guidance](https://www.postgresql.org/docs/16/release-16-16.html).
+Before the update, check for compatible builds of C extensions.
+Afterward, rebuild affected indexes as directed in the release notes.
+Check the server version, sign in and verify collections, screenshots and PDFs
+before reopening writes.
 
 ### Update images
 
