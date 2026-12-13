@@ -12,7 +12,7 @@ through migration, merge, adoption, and verification.
 The current live app is the exact `ghcr.io/paperless-ngx/paperless-ngx:3.3.0`
 digest in `compose.yaml`. A read-only runtime check on 2026-11-01 showed its
 effective Django engine is PostgreSQL, database `paperless` on host `db`, despite
-`PAPERLESS_DBENGINE` being absent. The [exact v3.3.0 source](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.0/src/paperless/settings/custom.py#L1316-L1329)
+`PAPERLESS_DBENGINE` being absent. The [exact v3.3.0 source](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.0/src/paperless/settings/custom.py#L222-L229)
 infers PostgreSQL from `PAPERLESS_DBHOST` in this case, although the current
 general documentation says to set the engine explicitly. The PG17 source
 inventory found 75 public tables, three user records and zero document records.

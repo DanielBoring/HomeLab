@@ -118,15 +118,33 @@ Other methods: web UI upload, REST API, email (configure in Admin → Mail).
 
 ### Patching PostgreSQL 18
 
-Pause ingestion, mail and background jobs. Verify a consistent backup of
-the database, document files, pending imports, Redis and settings. Keep
-the existing volume and follow the [18.7 index and backup guidance](https://www.postgresql.org/docs/18/release-18-7.html).
-Use a verified recovery copy independent of older PostgreSQL incremental
-backups. If using that feature, take a new full backup after patching
-before resuming incremental backups. Check C extension builds before
-updating and rebuild affected indexes afterward.
-Check the server version, document counts, search and file access before
-resuming ingestion. The previous major migration runbook targets 18.6.
+[Paperless 3.3.0](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.0/docs/administration.md#L225-L239)
+defers to PostgreSQL for database upgrades. For **18.6 → 18.7**, keep the
+existing project, volume and `18/docker` directory. The 17 → 18 migration
+runbook is historical. Rehearse this patch on an isolated restore first.
+
+1. Confirm Django actually uses the intended PostgreSQL cluster. Record the
+   server version, data directory, collation, users, document counts and file
+   checksums. Follow the [18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html).
+   Confirm rebuilt server-side C extensions for full protection. Identify
+   `gist_trgm_ops` and unconstrained `bpchar` B-tree indexes for repair.
+2. Pause redeployment, uploads, API writes, mail and consume-folder delivery.
+   Drain tasks and stop `webserver` and any extra workers. Take a native
+   database dump and save roles privately. Stop the remaining services and
+   preserve [all six storage paths](#storage), original images, settings and
+   secret key together. Verify [cold recovery](../README.md#backing-up-data)
+   independently of older PostgreSQL incremental backups.
+3. Start only `db` with the new pin. Check an authenticated connection,
+   version, data directory, collation and existing records. Stop on unexpected
+   initialization or mismatches. Rebuild affected indexes as directed. If
+   using PostgreSQL incremental backups, start a new chain with a full backup.
+4. Start the broker, Tika and Gotenberg before the app. Keep intake blocked.
+   Check login, users, document counts, downloads, checksums, search and the
+   [sanity checker](#sanity-check). Test OCR and DOCX conversion on the
+   isolated copy with synthetic files before reopening intake.
+5. On failure, stop the stack, retain failed state and restore only the
+   matching Paperless paths, images and settings. Never roll back a shared
+   parent dataset. Reconcile subsequent writes before any later rollback.
 
 ### Update images
 
@@ -141,6 +159,10 @@ docker compose logs -f webserver   # watch for migration output
 ```
 
 ### Export (backup)
+
+The [3.3.0 exporter](https://github.com/paperless-ngx/paperless-ngx/blob/v3.3.0/docs/administration.md#L5-L27)
+omits API tokens. Regenerate them after an export-based recovery and update
+clients. Use the full recovery set above for a database patch.
 
 Pause consumption and other application writers first. Run the entire block on
 Linux from `paperless-ngx/`; set `BACKUP_ROOT` to an existing private backup
