@@ -4,7 +4,8 @@
 
 Run it when you want to automate between internal services (Grafana alerts → Gotify, Gitea webhooks → Semaphore runs, NAS events → notifications), integrate with external APIs without building a custom app, or replace a paid automation SaaS with something you control.
 
-Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
+The [Compose file](compose.yaml) pins the application and database images.
+Verify the running versions before applying the [image update guide](../README.md#image-updates).
 
 ## Architecture
 
@@ -14,7 +15,7 @@ Browser → Traefik (TLS + lan-only) → n8n :5678
                                     n8n-postgres :5432
 ```
 
-n8n and PostgreSQL 18.6 Alpine communicate over the private `n8n` bridge network. Only n8n also joins the shared `traefik` network. Traefik handles TLS termination and LAN-IP restriction for its HTTPS route.
+n8n and PostgreSQL 18.7 on Alpine 3.24 communicate over the private `n8n` bridge network. Only n8n also joins the shared `traefik` network. Traefik handles TLS termination and LAN-IP restriction for its HTTPS route.
 
 n8n runs as the internal `node` user (UID/GID 1000). A root-created bind directory
 does not inherit the image's ownership; prepare writable storage before startup.
@@ -87,6 +88,16 @@ logical dump and restore. Starting with an empty `postgres18` directory
 initializes a fresh database.
 
 ## Updating
+
+For a PostgreSQL 18 patch, retain the existing `postgres18` directory.
+Pause schedules and webhooks and verify the [backup](#backup), including
+the encryption key. Follow the [18.7 index and backup guidance](https://www.postgresql.org/docs/18/release-18-7.html).
+Use a verified recovery copy independent of older PostgreSQL incremental
+backups. If using that feature, take a new full backup after patching
+before resuming incremental backups. Check C extension builds before
+updating and rebuild affected indexes afterward.
+Confirm the server version, workflow inventory and credential decryption
+before allowing outbound actions.
 
 n8n is pinned to the verified running `2.42.7` image plus its digest. Before
 updating, review release notes and backups, then update the reviewed tag and
