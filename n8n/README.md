@@ -146,3 +146,9 @@ the original encryption key. Start PostgreSQL before n8n; keep clients, webhook
 senders and workflow triggers blocked during the drill. Verify saved credentials,
 representative workflows and binary attachments before reopening. Do not rotate
 the encryption key or run external-effect workflows simply to test recovery.
+
+Compare workflow and credential counts with the source before starting the
+copy. Stop if an unexpectedly empty database appears. When the source
+really is empty, record that limitation. Use a throwaway credential and a
+local-only workflow in an isolated test to check encryption across a restart.
+This cannot establish that an original credential can still be decrypted.
