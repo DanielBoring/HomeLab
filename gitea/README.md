@@ -9,7 +9,8 @@ Gitea is a self-hosted, lightweight Git service — think GitHub but running on 
 - You're running a homelab CI/CD pipeline and want an on-prem trigger source
 - You want to host packages (npm, Docker images, PyPI, etc.) alongside your code
 
-Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
+The [Compose file](compose.yaml) pins the application and database images.
+Verify the running versions before applying the [image update guide](../README.md#image-updates).
 
 ## PostgreSQL 18 cutover and deployment status
 
@@ -63,7 +64,7 @@ Internet / LAN
 ```
 
 - **gitea** — main application container. Serves the web UI, git-over-HTTPS, and SSH
-- **gitea-db** — PostgreSQL 18.6 database on the internal `gitea` bridge network
+- **gitea-db** — PostgreSQL 18.7 database on the internal `gitea` bridge network
 - Web traffic goes through Traefik with TLS termination
 - SSH is port-forwarded directly from the host (not proxied through Traefik)
 - Both containers communicate over the internal `gitea` network; only `gitea` joins the external `traefik` network
@@ -183,6 +184,18 @@ Review exact image digests and release requirements before changing Compose.
 Pulling an already pinned image fetches its bytes; it does not select an upgrade.
 Keep application upgrades separate from database major upgrades. Both the
 application `/data` tree and PostgreSQL are required for recovery.
+
+### Patching PostgreSQL 18
+
+Keep the existing database volume. Pause mirrors, runners and writes, then
+verify a consistent backup of the database, repositories, LFS and settings.
+Review the [18.7 index and backup guidance](https://www.postgresql.org/docs/18/release-18-7.html).
+Use a verified recovery copy independent of older PostgreSQL incremental
+backups. If using that feature, take a new full backup after patching
+before resuming incremental backups. Check C extension builds before
+updating and rebuild affected indexes afterward.
+After patching, check the server version, sign in and test a clone and Git integrity.
+The migration helper below targets the original 18.6 cutover only.
 
 ### PostgreSQL 17 to 18
 
