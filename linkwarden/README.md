@@ -116,6 +116,15 @@ lists PostgreSQL 16 or later. For this stack's 16.15 → 16.16 patch on Alpine
    an authenticated query returns version 16.16, the original data directory
    and expected records. Stop if a new cluster is initialized. Check collation
    versions and rebuild affected indexes as directed in the release notes.
+   Compare the database default and individual named collations before and
+   after patching. A matching database default can hide stale ICU versions.
+   Use the [PostgreSQL dependency query](https://www.postgresql.org/docs/16/sql-altercollation.html)
+   to identify affected objects. On a restored copy check for uniqueness
+   conflicts under the target sorting rules with index scans disabled.
+   Rebuild affected stored objects, verify the rebuilt indexes, then refresh
+   the specific collation version. Refresh alone can hide an unresolved
+   mismatch. Stop on unreviewed dependencies, duplicate keys or other
+   errors. Test title sorting and tag uniqueness before reopening writes.
 4. Start `app` only after the database checks pass. Its
    [startup command](https://github.com/linkwarden/linkwarden/blob/v2.16.3/Dockerfile)
    runs Prisma migrations and launches both web and worker processes.
