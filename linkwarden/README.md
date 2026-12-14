@@ -4,7 +4,8 @@ Self-hosted bookmark manager. Saves links with full-page snapshots, PDFs, and re
 
 Run it when you want bookmarks that outlast the pages they point to and don't live in a browser profile tied to one machine.
 
-Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
+The [Compose file](compose.yaml) pins the application and database images.
+Verify the running versions before applying the [image update guide](../README.md#image-updates).
 
 ## Architecture
 
@@ -98,6 +99,38 @@ external provider callback settings against that path before redeployment.
 
 ## Maintenance
 
+### Patching PostgreSQL 16
+
+The [Linkwarden setup guide](https://docs.linkwarden.app/self-hosting/setup)
+lists PostgreSQL 16 or later. For this stack's 16.15 → 16.16 patch on Alpine
+3.24, keep the existing `/var/lib/postgresql/data` mount and app image.
+
+1. Verify the running version, data directory, C extension builds and indexes
+   against the [16.16 release notes](https://www.postgresql.org/docs/16/release-16-16.html).
+   Record collection and link counts. Rehearse the [restore](#restore) and
+   patch on an isolated copy with outbound jobs blocked.
+2. Pause deployment automation and block ingress. Take the final [backup](#backup)
+   **using the original Compose file** so the restore comparison can succeed.
+   Keep both containers stopped. Preserve the original settings and image digests.
+3. Apply the reviewed image change to `db` alone. Start only `db` and confirm
+   an authenticated query returns version 16.16, the original data directory
+   and expected records. Stop if a new cluster is initialized. Check collation
+   versions and rebuild affected indexes as directed in the release notes.
+   Compare the database default and individual named collations before and
+   after patching. A matching database default can hide stale ICU versions.
+   Use the [PostgreSQL dependency query](https://www.postgresql.org/docs/16/sql-altercollation.html)
+   to identify affected objects. On a restored copy check for uniqueness
+   conflicts under the target sorting rules with index scans disabled.
+   Rebuild affected stored objects, verify the rebuilt indexes, then refresh
+   the specific collation version. Refresh alone can hide an unresolved
+   mismatch. Stop on unreviewed dependencies, duplicate keys or other
+   errors. Test title sorting and tag uniqueness before reopening writes.
+4. Start `app` only after the database checks pass. Its
+   [startup command](https://github.com/linkwarden/linkwarden/blob/v2.16.3/Dockerfile)
+   runs Prisma migrations and launches both web and worker processes.
+   Check sign-in, counts, archived pages, screenshots and PDFs before reopening
+   access. If a check fails, stop the stack and use the rollback steps below.
+
 ### Update images
 
 Review the release and update the image reference in `compose.yaml` before
@@ -113,8 +146,8 @@ docker compose logs -f app
 
 Pause deployment automation; store original settings encrypted separately.
 Set `BACKUP_ROOT` to an existing private directory outside the checkout and
-`/mnt/SSD/Containers/linkwarden`. Run the whole Linux/Bash block. It stops all
-writers before copying database files; failures leave the stack stopped.
+`/mnt/SSD/Containers/linkwarden`. Run the whole Linux/Bash block. It stops
+the stack before copying files and leaves it stopped even on success.
 
 ```bash
 (
@@ -124,7 +157,7 @@ writers before copying database files; failures leave the stack stopped.
   state="$(realpath -e /mnt/SSD/Containers/linkwarden)"
   test ! -L "$state/db"
   test ! -L "$state/data"
-  test -s "$state/db/PG_VERSION"
+  test "$(cat -- "$state/db/PG_VERSION")" = 16
   checkout="$(realpath ..)"
   case "$root/" in
     "$state/"*|"$checkout/"*) printf "Unsafe backup destination.\n" >&2; exit 1 ;;
@@ -138,15 +171,18 @@ writers before copying database files; failures leave the stack stopped.
   (cd "$backup"; sha256sum compose.yaml .env.example state.tar.gz > SHA256SUMS)
   touch "$backup/COMPLETE"
   printf "Checked local backup: %s\n" "$backup"
-  docker compose start
 )
 ```
+
+For a **routine backup only**, run `docker compose start` after verifying the
+backup succeeded. For a patch, continue with the database-only step above.
 
 ### Restore
 
 Test an isolated restore first with the original image versions/settings and
 the external Traefik network prepared. Block client ingress and pause automation.
-Set `RESTORE_DIR` to a trusted backup created above. Do not extract untrusted
+Use the original `compose.yaml` from before the patch. Set `RESTORE_DIR`
+to a trusted backup created above. Do not extract untrusted
 archives: checksums detect corruption, not authenticity. This example refuses
 symlinked paths and dataset mount points; use TrueNAS snapshot/clone recovery for
 datasets rather than renaming mount points.
@@ -178,11 +214,13 @@ datasets rather than renaming mount points.
   test -d "$state/data"
   test ! -L "$state/db"
   test ! -L "$state/data"
-  test -s "$state/db/PG_VERSION"
+  test "$(cat -- "$state/db/PG_VERSION")" = 16
   docker compose up -d --no-deps --wait --wait-timeout 120 --pull never db
-  docker compose up -d --no-deps --pull never app
 )
 ```
+
+Confirm the original server version, data directory and expected records with
+an authenticated query. Only then run `docker compose up -d --no-deps --pull never app`.
 
 Preserve numeric ownership; use administrative access for the archive commands.
 Inventory symlinks/external tablespaces first; their targets need separate

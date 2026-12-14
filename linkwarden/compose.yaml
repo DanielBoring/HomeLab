@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16.15-alpine@sha256:3c5c8892d184f738f4fe282d14ddaa613a38f00f4189d2d94725ebe6f2909ddb
+    image: postgres:16.16-alpine3.24@sha256:ac201f17237b0d5ef84ca3c8e6a3cc4923d97d11b22a91806f202b2b567291d1
     container_name: linkwarden-db
     restart: unless-stopped
     security_opt:
