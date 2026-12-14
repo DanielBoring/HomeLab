@@ -2,7 +2,7 @@
 
 [phpIPAM](https://phpipam.net) is an open-source IP address management (IPAM) tool. It tracks subnet allocations, individual IP assignments, VLANs, VRFs, and devices — giving you a searchable source of truth for your network addressing instead of a spreadsheet.
 
-Run it when your homelab has grown to the point where you're guessing whether an IP is in use, or when you want to plan subnets before assigning them. It's lighter-weight than NetBox and purpose-built for IP management specifically.
+Run it when your homelab has grown to the point where you're guessing whether an IP is in use, or when you want to plan subnets before assigning them.
 
 ## Architecture
 
