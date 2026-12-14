@@ -9,7 +9,8 @@ Gitea is a self-hosted, lightweight Git service — think GitHub but running on 
 - You're running a homelab CI/CD pipeline and want an on-prem trigger source
 - You want to host packages (npm, Docker images, PyPI, etc.) alongside your code
 
-Images in `compose.yaml` are frozen to the inventoried builds. See the [image update guide](../README.md#image-updates); `docker compose pull` alone does not upgrade them.
+The [Compose file](compose.yaml) pins the application and database images.
+Verify the running versions before applying the [image update guide](../README.md#image-updates).
 
 ## PostgreSQL 18 cutover and deployment status
 
@@ -63,7 +64,7 @@ Internet / LAN
 ```
 
 - **gitea** — main application container. Serves the web UI, git-over-HTTPS, and SSH
-- **gitea-db** — PostgreSQL 18.6 database on the internal `gitea` bridge network
+- **gitea-db** — PostgreSQL 18.7 database on the internal `gitea` bridge network
 - Web traffic goes through Traefik with TLS termination
 - SSH is port-forwarded directly from the host (not proxied through Traefik)
 - Both containers communicate over the internal `gitea` network; only `gitea` joins the external `traefik` network
@@ -85,8 +86,9 @@ Internet / LAN
 ## Prerequisites
 
 The following prerequisites and Quick Start are for a **new installation only**.
-For the existing live stack, preserve all settings/keys and use the migration
-procedure; do not run the first-install wizard or generate replacement secrets.
+For existing data, preserve all settings and keys. Verify the running major
+version before choosing the [18.x patch](#patching-postgresql-18) or the
+[17 to 18 migration](#postgresql-17-to-18). Never repeat the setup wizard.
 
 Create the host directories before starting:
 Traefik must already own the external `traefik` bridge. Run Linux/Bash commands
@@ -183,6 +185,69 @@ Review exact image digests and release requirements before changing Compose.
 Pulling an already pinned image fetches its bytes; it does not select an upgrade.
 Keep application upgrades separate from database major upgrades. Both the
 application `/data` tree and PostgreSQL are required for recovery.
+
+### Patching PostgreSQL 18
+
+[Gitea 1.27](https://docs.gitea.com/1.27/installation/database-prep/) supports
+PostgreSQL 12 and later. For **18.6 → 18.7**, keep the project, database volume
+and `18/docker` path. Skip the 17 → 18 helpers. Rehearse the patch and rollback
+on an isolated restore with external traffic and automation blocked.
+
+1. Record the version, data directory, collation and access permissions.
+   Inventory database records and bare repository paths separately. Check the
+   [18.7 release notes](https://www.postgresql.org/docs/18/release-18-7.html)
+   for required server-side C extension rebuilds and affected indexes.
+2. Pause redeployments, mirrors, hooks and runners. Block HTTPS and direct SSH
+   access, drain active work and **stop the `gitea` service**. Keep it stopped
+   throughout backup so repository files and database records stay consistent.
+   Follow [Gitea's backup guidance](https://docs.gitea.com/1.27/administration/backup-and-restore/).
+3. With only `gitea-db` running, save a native `pg_dump` and
+   `pg_dumpall --globals-only` privately. Stop the database cleanly. Preserve
+   the [complete restore set](#backup-and-recovery), including LFS and keys.
+   Verify recovery independently of older PostgreSQL incremental backups.
+4. Confirm the database user can traverse the mounted directories. Start
+   only `gitea-db` with the new pin. Verify an authenticated SQL connection,
+   version, path, collation and existing records. Stop on unexpected
+   initialization or mismatches. Rebuild existing `gist_trgm_ops` and
+   unconstrained `bpchar` B-tree indexes as directed. If using PostgreSQL
+   incremental backups, take a new full backup before resuming them.
+   Before starting the app, repeat the [integrity check](#verify-b-tree-metadata)
+   below using the patched server and tools. Keep writers stopped until it passes.
+5. Start Gitea with access limited to testers. Compare records and paths
+   against their respective baselines. Test login, HTTPS and SSH clones,
+   `git fsck` and LFS where used. On the isolated copy, recreate both
+   containers and repeat the checks before approving the maintenance plan.
+6. If checks fail, stop both services, preserve the failure and restore the
+   matching original images, files, database and settings. Reconcile any
+   intervening writes before a later rollback.
+
+#### Verify B-tree metadata
+
+On a restored copy, run the same checks before and after the patch. Allow
+for locks and verify the database identity first. The command below assumes
+the container's local socket accepts this role. It requires the matching
+`amcheck` extension in the selected database. Installing it changes the
+database. Arrange that separately and stop if it is unavailable.
+
+```sh
+docker exec --user postgres gitea-db pg_amcheck -w -U gitea -d gitea \
+  --heapallindexed --parent-check --jobs=1
+```
+
+The [18.7 notes](https://www.postgresql.org/docs/18/release-18-7.html)
+exclude fixed-width `CHAR(n)` from the specific trailing-space risk. A
+separate check can still report that a B-tree metapage incorrectly marks
+deduplication as safe. This message alone does not prove lost rows.
+
+For that diagnostic, match each index against the database catalog and
+confirm its schema, B-tree access method, fixed-width key and owning table.
+Use [REINDEX INDEX](https://www.postgresql.org/docs/18/sql-reindex.html)
+only for confirmed objects, with schema-qualified, quoted names and bounded
+lock waits. Rehearse the exact list on the copy. Never reuse another
+database's names or rely on a fixed count. Investigate other errors
+separately. Repeat the [full check](https://www.postgresql.org/docs/18/app-pgamcheck.html)
+after repairs and after container recreation. Compare a logical data dump
+and repository references to the baseline before allowing traffic.
 
 ### PostgreSQL 17 to 18
 
