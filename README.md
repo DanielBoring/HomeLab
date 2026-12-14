@@ -20,13 +20,6 @@ Reverse proxy and TLS termination layer. Creates the shared `traefik` Docker net
 - **Documentation**: See [traefik/README.md](traefik/README.md)
 - **Deploy first** — other services depend on the `traefik` network
 
-### Arcane
-Self-hosted application management platform for homelabs.
-
-- **Location**: [`/arcane`](arcane/)
-- **Port**: 3552
-- **Documentation**: See [arcane/README.md](arcane/README.md)
-
 ### Termix
 Web-based terminal emulator for remote system access.
 
@@ -144,7 +137,7 @@ Open-source home automation platform. Connects to thousands of devices and servi
 - **Documentation**: See [homeassistant/README.md](homeassistant/README.md)
 
 ### phpIPAM
-Open-source IP address management tool. Tracks subnet allocations, individual IP assignments, VLANs, VRFs, and devices — a searchable source of truth for network addressing. Lighter-weight than NetBox and purpose-built for IP management.
+Open-source IP address management tool. Tracks subnet allocations, individual IP assignments, VLANs, VRFs, and devices — a searchable source of truth for network addressing.
 
 - **Location**: [`/phpipam`](phpipam/)
 - **Access**: `https://<PHPIPAM_DOMAIN>` (via Traefik, LAN only)
@@ -238,14 +231,6 @@ Web UI for interacting with self-hosted models via LM Studio.
 - **Access**: `https://<OPENWEBUI_DOMAIN>` (via Traefik)
 - **Model backend** runs on the Windows PC at `LM_STUDIO_BASE_URL`.
 - **Documentation**: See [openwebui/README.md](openwebui/README.md)
-
-### NetBox
-IPAM (IP Address Management) and network documentation platform. Tracks IP prefixes, individual addresses, VLANs, devices, racks, and cables — single source of truth for home lab network inventory.
-
-- **Location**: [`/netbox`](netbox/)
-- **Access**: `https://<NETBOX_DOMAIN>` (via Traefik, LAN only)
-- **Port**: 8060 (direct access)
-- **Documentation**: See [netbox/README.md](netbox/README.md)
 
 ### Bambu Studio
 Browser-accessible Bambu Studio desktop GUI via KasmVNC.
@@ -455,11 +440,9 @@ HomeLab/
 ├── tdarr/                          # Distributed media transcoding server
 ├── tdarr-desktop-node/             # Tdarr GPU worker node (gaming desktop)
 ├── unmanic/                        # Media optimization worker
-├── netbox/                         # Network documentation and IPAM
 ├── phpipam/                        # Lightweight IP address management
 ├── unbound/                        # Recursive DNS resolver (Pi-hole upstream)
 ├── technitium/                     # Self-hosted DNS server with web UI
-├── arcane/                         # Application management platform
 ├── termix/                         # Web-based terminal emulator
 ├── code-server/                    # Browser-based VS Code
 ├── gitea/                          # Self-hosted Git service
@@ -523,8 +506,6 @@ The following files are automatically excluded from version control:
 Services are configured to use persistent storage at `/mnt/SSD/Containers/`:
 
 - **Traefik Certs**: `/mnt/SSD/Containers/traefik/certs`
-- **Arcane Data**: `/mnt/SSD/Containers/arcane`
-- **Arcane Database**: `/mnt/SSD/Containers/arcane-postgres`
 - **Termix Data**: `/mnt/SSD/Containers/termix`
 - **Prometheus Data**: `/mnt/SSD/Containers/prometheus`
 - **Grafana Data**: `/mnt/SSD/Containers/grafana`
@@ -575,12 +556,6 @@ Services are configured to use persistent storage at `/mnt/SSD/Containers/`:
 - **Tdarr Configs**: `/mnt/SSD/Containers/tdarr/configs`
 - **Tdarr Logs**: `/mnt/SSD/Containers/tdarr/logs`
 - **Tdarr Transcode Cache**: `/mnt/SSD/Containers/tdarr/transcode-cache`
-- **NetBox Database**: `/mnt/SSD/Containers/netbox/db`
-- **NetBox Redis**: `/mnt/SSD/Containers/netbox/redis`
-- **NetBox Redis Cache**: `/mnt/SSD/Containers/netbox/redis-cache`
-- **NetBox Media**: `/mnt/SSD/Containers/netbox/media`
-- **NetBox Reports**: `/mnt/SSD/Containers/netbox/reports`
-- **NetBox Scripts**: `/mnt/SSD/Containers/netbox/scripts`
 - **PegaProx Config**: `/mnt/SSD/Containers/pegaprox/config`
 - **PegaProx Logs**: `/mnt/SSD/Containers/pegaprox/logs`
 - **phpIPAM Database**: `/mnt/SSD/Containers/phpipam/db`
@@ -735,7 +710,6 @@ set. Examples of paths that must not be inferred from the directory name:
 
 | Stack | Restore set includes |
 |---|---|
-| Arcane | `arcane`, `arcane-postgres`, original encryption/JWT keys and database settings |
 | Calibre | `calibre`, `calibre-web`, `/mnt/Data/Media/Books` |
 | ownCloud | `ocis/config` and `ocis/data`, not `owncloud` |
 | Paperless | `paperless` database, data, media, unprocessed consume files, and secret settings |
