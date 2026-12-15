@@ -184,6 +184,22 @@ otelcol.exporter.otlp "tempo" {
 
 Then wire `traces = [otelcol.exporter.otlp.tempo.input]` in the `otelcol.receiver.otlp` output block.
 
+## Upgrading from 1.20.1 to 1.22.1
+
+The image digest selects [Alloy 1.22.1](https://github.com/grafana/alloy/releases/tag/v1.22.1).
+Check the actual mounted config against the tracked file. Validate a copy with
+the target binary using [alloy validate](https://grafana.com/docs/alloy/latest/reference/cli/validate/).
+Preserve the stopped collector's state, including its remote-write WAL, before
+starting a new version.
+
+The [OTLP metrics exporter](https://grafana.com/docs/alloy/latest/reference/components/otelcol/otelcol.exporter.prometheus/)
+can now add `otel_scope_name` and `otel_scope_version` to scoped metrics.
+Replay representative samples in isolation. Compare series counts, alert
+expressions and vector joins before accepting the new labels. Check syslog
+over TCP and UDP, Docker logs, journal entries, OTLP and remote write in the
+backends after recreation. Look for stale timestamps, gaps or duplicates.
+Restore the previous image, config and matching stopped state if checks fail.
+
 ## Operations and recovery
 
 Restrict all published syslog/OTLP/remote-write listeners to trusted senders;
