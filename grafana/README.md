@@ -9,7 +9,9 @@ Images in `compose.yaml` are frozen to the inventoried builds. See the [image up
 **Deploy the [prometheus](../prometheus/) stack first** — it creates the `monitoring` Docker network this stack requires.
 Traefik must already own `traefik`. Run Linux/Bash commands from `grafana/`.
 
-Create the persistent storage directories and set ownership:
+Create the persistent storage directories and set ownership. Prepare the
+[renderer token](#image-rendering) on the Docker host before starting either
+a fresh installation or a stack upgraded from a single Grafana container.
 
 ```bash
 mkdir -p /mnt/SSD/Containers/grafana/provisioning/{datasources,dashboards}
@@ -75,6 +77,65 @@ Compose requests [Clock 3.2.5](https://grafana.com/grafana/plugins/grafana-clock
 at startup with `GF_PLUGINS_PREINSTALL_SYNC`. Verify its signature and version.
 Allow plugin downloads or pre-stage the signed package for an offline deployment.
 A change to the install list leaves existing plugin directories in place.
+
+## Image rendering
+
+Grafana uses the [standalone image renderer](https://grafana.com/docs/grafana/latest/setup-grafana/image-rendering/)
+to capture PNGs. It connects to `renderer:8081` on an internal Docker network
+and the renderer opens `http://grafana:3000/` on that same network. Leave the
+renderer off Traefik and do not publish its port. Panels that load images or
+scripts directly from external sites may omit those resources.
+
+Run once as root on the Linux Docker host, including for Portainer Git stacks.
+The two read-only files hold the same random token in the formats expected by
+Grafana and the renderer. Keep them out of Git. This example stops if the
+directory already exists. Preserve both files across redeployments.
+On a dataset with inherited permissions, verify that the new directory
+allows only root before generating the token. On TrueNAS, the check below
+stops for a nontrivial ACL. If it stops, review and restrict only the new
+empty directory, then continue from the token generation step with the
+same directory and umask. Do not change the parent dataset's ACL.
+
+```bash
+(
+  set -eu
+  umask 077
+  dir=/mnt/SSD/Containers/grafana-renderer
+  mkdir -m 0700 "$dir"
+  if command -v nfs4xdr_getfacl >/dev/null; then
+    nfs4xdr_getfacl "$dir" | grep -q '^# trivial_acl: true$' || {
+      echo 'Review the new directory ACL before creating secrets.' >&2
+      exit 1
+    }
+  fi
+  test "$(stat -c '%u:%a' "$dir")" = 0:700
+  openssl rand -hex 32 > "$dir/token"
+  printf 'server:\n  auth-token:\n    - "%s"\n' "$(cat "$dir/token")" > "$dir/config.yaml"
+  chown 3001:3001 "$dir/token"
+  chown 65532:65532 "$dir/config.yaml"
+  chmod 0400 "$dir/token" "$dir/config.yaml"
+)
+```
+
+The renderer reads `config.yaml` from its image working directory. Verify
+that path, the image user and its built-in health check before changing the
+image. To rotate the token, generate a fresh pair privately, replace both
+files and recreate both containers so their bind mounts point at the new files.
+
+Start the renderer first with `docker compose up -d --wait renderer`, then
+run `docker compose up -d`. Allow a brief Grafana restart. Rendering is
+optional at runtime so a renderer outage does not block the Grafana UI.
+Grafana recommends at least 16 GiB and four CPU cores for the renderer.
+This example limits occasional panel captures to two concurrent requests
+and 4 GiB, below the recommended memory allocation. Large dashboards may
+exhaust that limit. Test under expected load and size the host accordingly.
+
+Check `docker compose ps`, then open a panel in Grafana and use its sharing
+menu to render an image. Check the labels and values against the same time
+range in the dashboard. If rendering fails, check both services' logs
+privately, the shared token files and the callback URL. For rollback, restore
+the previous Compose revision, recreate Grafana, then stop the unused
+renderer. Preserve the Grafana data volume.
 
 ## Upgrade rehearsal
 
