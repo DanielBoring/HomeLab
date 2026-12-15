@@ -90,6 +90,11 @@ Run once as root on the Linux Docker host, including for Portainer Git stacks.
 The two read-only files hold the same random token in the formats expected by
 Grafana and the renderer. Keep them out of Git. This example stops if the
 directory already exists. Preserve both files across redeployments.
+On a dataset with inherited permissions, verify that the new directory
+allows only root before generating the token. On TrueNAS, the check below
+stops for a nontrivial ACL. If it stops, review and restrict only the new
+empty directory, then continue from the token generation step with the
+same directory and umask. Do not change the parent dataset's ACL.
 
 ```bash
 (
@@ -97,6 +102,13 @@ directory already exists. Preserve both files across redeployments.
   umask 077
   dir=/mnt/SSD/Containers/grafana-renderer
   mkdir -m 0700 "$dir"
+  if command -v nfs4xdr_getfacl >/dev/null; then
+    nfs4xdr_getfacl "$dir" | grep -q '^# trivial_acl: true$' || {
+      echo 'Review the new directory ACL before creating secrets.' >&2
+      exit 1
+    }
+  fi
+  test "$(stat -c '%u:%a' "$dir")" = 0:700
   openssl rand -hex 32 > "$dir/token"
   printf 'server:\n  auth-token:\n    - "%s"\n' "$(cat "$dir/token")" > "$dir/config.yaml"
   chown 3001:3001 "$dir/token"
