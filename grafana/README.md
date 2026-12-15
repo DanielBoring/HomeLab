@@ -23,6 +23,9 @@ compare existing provisioning before replacing files; preserve restored owners.
 These host copies are what the read-only container mount reads. Updating the
 repository alone does not update a previously copied host configuration.
 
+For an existing installation, complete the [upgrade rehearsal](#upgrade-rehearsal)
+before running the new image against persistent data.
+
 ## Quick Start
 
 ```bash
@@ -68,13 +71,38 @@ Import dashboards by ID from [grafana.com/grafana/dashboards](https://grafana.co
 
 ## Plugins
 
-The following plugins are pre-installed at startup:
+Compose requests [Clock 3.2.5](https://grafana.com/grafana/plugins/grafana-clock-panel/)
+at startup with `GF_PLUGINS_PREINSTALL_SYNC`. Verify its signature and version.
+Allow plugin downloads or pre-stage the signed package for an offline deployment.
+A change to the install list leaves existing plugin directories in place.
 
-| Plugin | Purpose |
-|---|---|
-| `grafana-clock-panel` | Clock/time display panels |
-| `natel-discrete-panel` | Discrete state timeline panels |
-| `grafana-piechart-panel` | Pie chart panels |
+## Upgrade rehearsal
+
+For an 11.6 installation, rehearse each checkpoint on an isolated copy with
+outbound notifications disabled. The intermediate version is a local test
+checkpoint. Review [Grafana's upgrade guidance](https://grafana.com/docs/grafana/latest/upgrade-guide/)
+and current security fixes before scheduling downtime.
+
+1. Stop Grafana for a consistent SQLite copy. Preserve data, plugins,
+   provisioning, private settings and the old image. Test restoring that set.
+2. While still on 11, check all dashboards and library panels for
+   [Angular dependencies](https://grafana.com/docs/grafana/latest/developers/angular_deprecation/angular-plugins/).
+   Review Graph → Time series, Singlestat → Stat and old Table → Table.
+   Replace Discrete with State timeline and external Pie Chart with built-in
+   Pie chart where used. Verify queries and visuals, save and re-export.
+   With Grafana stopped, move unused `natel-discrete-panel` and
+   `grafana-piechart-panel` directories outside the plugin path on the copy.
+3. Before [v12](https://grafana.com/docs/grafana/latest/upgrade-guide/upgrade-v12/upgrade-v12.0/),
+   check datasource UIDs and allow 2–3 times the annotation table size in free
+   space. Rehearse [12.4.17](https://github.com/grafana/grafana/releases/tag/v12.4.17)
+   first, then [13.3.3](https://github.com/grafana/grafana/releases/tag/v13.3.3)
+   on a separate copy of the stopped checkpoint.
+4. At both checkpoints verify migration logs, login, folder permissions,
+   dashboard rendering, Clock, annotations, alert evaluation, integrations
+   and real Prometheus and Loki queries. Check for SQLite locks and confirm
+   [v13 storage migration](https://grafana.com/docs/grafana/latest/upgrade-guide/upgrade-v13/upgrade-v13.0/).
+   On failure stop and restore the matching old image and full backup.
+   An older binary can read stale tables in an upgraded database.
 
 ## Storage
 

@@ -1,7 +1,7 @@
 
 services:
   grafana:
-    image: grafana/grafana:11.6.1@sha256:52c3e20686b860c6dc1f623811565773cf51eefa378817a4896dfc863c3c82c8
+    image: grafana/grafana:13.3.3@sha256:0446304a3080a17bd1a795e37471547791d04ca3a72f40279013202e04a61e64
     container_name: grafana
     restart: unless-stopped
     user: "3001:3001"
@@ -14,7 +14,7 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
-      - GF_INSTALL_PLUGINS=grafana-clock-panel,natel-discrete-panel,grafana-piechart-panel
+      - GF_PLUGINS_PREINSTALL_SYNC=grafana-clock-panel@3.2.5
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik"
