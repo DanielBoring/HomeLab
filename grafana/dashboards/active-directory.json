@@ -1267,7 +1267,7 @@
       ],
       "title": "Authentication failures and lockouts",
       "type": "timeseries",
-      "description": "Security events for failed logons (4625) and account lockouts (4740). Good: 0 lockouts; occasional failed logons may be user error. Repeated failures or any unexpected lockout can indicate stale credentials, misconfiguration, or attack activity."
+      "description": "Security events for failed logons (4625) and account lockouts (4740). Good: 0 lockouts; occasional failed logons may be user error. Repeated failures or any unexpected lockout can indicate stale credentials, misconfiguration, or attack activity. Only forwarded event IDs 4625 and 4740. An empty result means no matching events in the selected log stream. Check forwarding and telemetry separately."
     },
     {
       "datasource": {
@@ -1296,7 +1296,7 @@
         {
           "direction": "backward",
           "editorMode": "code",
-          "expr": "{host=~\"$host\"} | json | levelText=~\"Warning|Error|Critical\"",
+          "expr": "{host=~\"$host\"} | json | levelText=~\"Warning|Error|Critical\" | line_format \"{{.host}} · {{.source}} · {{.event_id}} · {{.message}}\"",
           "queryType": "range",
           "refId": "A"
         }
