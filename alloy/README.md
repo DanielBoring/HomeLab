@@ -125,6 +125,10 @@ For Docker services on the `monitoring` network, use the container name:
 | gRPC | `http://alloy:4317` |
 | HTTP | `http://alloy:4318` |
 
+### TrueNAS host metrics
+
+The optional [TrueNAS collector](truenas/README.md) sends physical ZFS pool sizes and host interface counters through this receiver from a scheduled job.
+
 ## Environment Variables
 
 | Variable | Default | Description |
