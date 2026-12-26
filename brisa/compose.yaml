@@ -1,7 +1,7 @@
 services:
   brisa:
     # Registry manifest verified against the reviewed Brisa 1.0.2 source revision.
-    image: ghcr.io/brunoorsolon/brisa@sha256:160891da8db0ef19f672b4400b362d726080cdb731be0872a40c110d61974960
+    image: ghcr.io/brunoorsolon/brisa@sha256:6e92aa11c5de53bf0832933423071713aa987f2a2b6de126c719523a037b11b3
     container_name: brisa
     restart: unless-stopped
     # Upstream requires privileged hardware access for sysfs PWM control.
@@ -59,7 +59,7 @@ services:
         max-file: "3"
 
   brisa-fan-guard:
-    image: ghcr.io/brunoorsolon/brisa@sha256:160891da8db0ef19f672b4400b362d726080cdb731be0872a40c110d61974960
+    image: ghcr.io/brunoorsolon/brisa@sha256:6e92aa11c5de53bf0832933423071713aa987f2a2b6de126c719523a037b11b3
     container_name: brisa-fan-guard
     restart: unless-stopped
     privileged: true
