@@ -627,6 +627,13 @@ digest-only proposal, verify the upstream release and update stream before
 approving it. Unpinned moving tags still need a separate running-image inventory
 and version-selection plan.
 
+Brisa updates are manual. Both the controller and fan guard use privileged
+hardware access. Verify a tagged stable release, match its registry digest to
+the reviewed source, and check the dashboard overrides and fan guard against
+that revision. Keep both images identical. Test fan control and the firmware
+fallback on compatible hardware before rollout. Retain the previous digest
+and configuration for rollback.
+
 Keep image references literal in Compose. Even where Dependabot parses a
 `${VARIABLE:-default}` reference, an override in `.env` or Portainer can make
 an updated default ineffective. Printventory's image is now managed directly
