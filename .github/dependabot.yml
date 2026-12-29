@@ -28,3 +28,7 @@ updates:
       - "/*"
     schedule:
       interval: "weekly"
+    # The privileged fan controller and its guard require manual release review.
+    ignore:
+      - dependency-name: "brunoorsolon/brisa"
+      - dependency-name: "ghcr.io/brunoorsolon/brisa"
