@@ -9,6 +9,12 @@ services:
       - TZ=${TZ:-America/New_York}
       - PEGAPROX_ALLOWED_ORIGINS=https://${PEGAPROX_DOMAIN}
       - PEGAPROX_LEGACY_CONSOLE_PORTS=0
+      - SSL_CERT_FILE=${PVE_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}
+      - REQUESTS_CA_BUNDLE=${PVE_CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}
+    extra_hosts:
+      - "${PVE_NODE_1:-pve1.invalid=192.0.2.11}"
+      - "${PVE_NODE_2:-pve2.invalid=192.0.2.12}"
+      - "${PVE_NODE_3:-pve3.invalid=192.0.2.13}"
     volumes:
       - pegaprox-config:/app/config
       - pegaprox-logs:/app/logs

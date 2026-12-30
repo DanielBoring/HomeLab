@@ -60,6 +60,26 @@ Renew the backend certificate before expiry. When pinning a self-signed
 certificate, update the trust file with the new public certificate and
 reload the transport when rotating it. Traefik manages browser TLS separately.
 
+### Direct Proxmox API connections
+
+If DNS points node names at a web proxy, set `PVE_NODE_1` through
+`PVE_NODE_3` as needed in the stack environment. Each value maps a node's
+certificate hostname to its management IP inside this container. Unused
+entries default to reserved example names and addresses. Keep the IPs
+current when nodes move. These overrides do not change LAN DNS.
+
+For a private Proxmox CA, obtain the public `/etc/pve/pve-root-ca.pem` over
+a trusted connection. Build a PEM bundle containing the pinned image's
+`/etc/ssl/certs/ca-certificates.crt` and that public CA in the persistent
+config directory. Set `PVE_CA_BUNDLE` to its absolute container path.
+Rebuild it on image or CA changes to pick up updated trust roots.
+Never place a CA private key in the container or commit live certificates.
+
+Before enabling SSL verification in the cluster settings, verify the API on
+port 8006 for the primary hostname and every fallback address. Each must
+match a certificate subject alternative name. Restart PegaProx and confirm
+the primary login, node inventory and absence of certificate errors.
+
 ## Quick Start
 
 ```bash
