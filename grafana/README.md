@@ -171,6 +171,13 @@ and current security fixes before scheduling downtime.
 |---|---|
 | Dashboards, users, settings | `/mnt/SSD/Containers/grafana` |
 
+SQLite uses write-ahead logging on local storage with three query retries
+and ten transaction retries. Keep the database and its WAL and shared-memory
+files together. For a live backup use the SQLite online backup API. Copying
+only the live `grafana.db` can omit committed changes. After a restart,
+check `PRAGMA journal_mode` for `wal`, test the data sources and verify fresh
+alert evaluations through the next maintenance window.
+
 ## Maintenance
 
 Review the release and update the image reference in `compose.yaml` before
