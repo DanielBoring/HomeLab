@@ -11,21 +11,14 @@ Images in `compose.yaml` are frozen to the inventoried builds. See the [image up
 ## Architecture
 
 ```text
-Browser
-  │
-  └── HTTPS :443 → Traefik → PegaProx :5000  (web UI, API, and all WebSocket traffic)
-                                    │
-                              internal IPC only
-                                    │
-                              localhost:5001  (noVNC subprocess)
-                              localhost:5002  (SSH subprocess)
+Browser → HTTPS 443 → Traefik → verified HTTPS 5000 → PegaProx
 ```
 
-All browser traffic — including the noVNC console and SSH terminal WebSockets — flows through port 5000 via Traefik. Ports 5001 and 5002 are **internal IPC** between PegaProx's main process and its websocket subprocesses; they are never browser-facing and should not be exposed on the host.
-
-### Proxy note
-
-The upstream docs mention a `PEGAPROX_BEHIND_PROXY` env var — do not set it. When enabled, PegaProx switches its internal subprocess connections from `ws://localhost:5001` to `wss://localhost:5001`, but the subprocess servers don't speak TLS. This causes a flood of `Invalid HTTP method` TLS handshake errors in the logs and breaks the console and terminal entirely.
+In 1.6 the UI, API, VNC, node shell and VM terminal share one port.
+Keep `PEGAPROX_BEHIND_PROXY` unset to retain backend TLS. Disable legacy
+console listeners with `PEGAPROX_LEGACY_CONSOLE_PORTS=0`. No host ports
+are required. The shared Docker network allows other attached containers
+to reach the backend directly. Retain application authentication.
 
 **Default credentials:** `pegaprox` / `admin` — change immediately after first login.
 
@@ -39,6 +32,33 @@ Create the host directories before starting:
 mkdir -p /mnt/SSD/Containers/pegaprox/config
 mkdir -p /mnt/SSD/Containers/pegaprox/logs
 ```
+
+### Backend TLS
+
+Before deploying, place the server certificate and matching private key in
+the persistent config directory as `ssl/cert.pem` and `ssl/key.pem`. Allow
+only the PegaProx service account to read the key. The certificate must
+include the configured hostname as a DNS subject alternative name.
+
+Place the issuing CA certificate or the exact public self-signed server
+certificate in Traefik's dynamic directory as `pegaprox-trust.crt`.
+Keep all private keys out of that directory and Git. Add this file as
+`pegaprox-transport.yml` there, replacing the example hostname with the
+actual certificate DNS name.
+
+```yaml
+http:
+  serversTransports:
+    pegaprox-tls:
+      serverName: pegaprox.example.com
+      rootCAs:
+        - /etc/traefik/dynamic/pegaprox-trust.crt
+      insecureSkipVerify: false
+```
+
+Renew the backend certificate before expiry. When pinning a self-signed
+certificate, update the trust file with the new public certificate and
+reload the transport when rotating it. Traefik manages browser TLS separately.
 
 ## Quick Start
 
@@ -74,8 +94,9 @@ Navigate to `https://<PEGAPROX_DOMAIN>` and log in with the default credentials.
 
 This interface can alter VMs and open host terminals. Protect accounts, stored
 credentials and allowed source networks; a dashboard is not read-only.
-Check `docker compose ps`, recent `pegaprox` logs and a harmless cluster inventory
-view, not a VM power operation.
+Check `docker compose ps`, recent logs and `/api/health` through Traefik.
+Verify HTTPS to port 5000, login, the cluster inventory and console
+WebSockets through port 443. Avoid VM power operations during verification.
 
 Stop the app before preserving both paths, original images and encrypted private
 settings using the [shared recovery procedure](../README.md#backing-up-data).
