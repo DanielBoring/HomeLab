@@ -1,0 +1,92 @@
+groups:
+  - name: homelab-capacity
+    interval: 30s
+    rules:
+      # Filter on the original value so only one severity can be active at once.
+      # Include all three storage components and exclude other services' WALs.
+      - alert: PrometheusStorageHigh
+        expr: |
+          (
+            (prometheus_tsdb_storage_blocks_bytes{job="prometheus"}
+            + prometheus_tsdb_wal_storage_size_bytes{job="prometheus"}
+            + prometheus_tsdb_head_chunks_storage_size_bytes{job="prometheus"}) / 1024^3
+            > 8
+          ) <= 12
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus storage above 8 GiB
+          description: 'Blocks, write-ahead log and head chunks total {{ printf "%.2f" $value }} GiB. Check recent series growth and compaction.'
+
+      - alert: PrometheusStorageHigh
+        expr: |
+          (prometheus_tsdb_storage_blocks_bytes{job="prometheus"}
+          + prometheus_tsdb_wal_storage_size_bytes{job="prometheus"}
+          + prometheus_tsdb_head_chunks_storage_size_bytes{job="prometheus"}) / 1024^3 > 12
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus storage above 12 GiB
+          description: 'Blocks, write-ahead log and head chunks total {{ printf "%.2f" $value }} GiB. Check free space and the fastest-growing metrics.'
+
+      - alert: PrometheusHeadSeriesHigh
+        expr: (prometheus_tsdb_head_series{job="prometheus"} > 50000) <= 75000
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus head series above 50,000
+          description: 'The head contains {{ printf "%.0f" $value }} series. Check new exporters and labels with many distinct values.'
+
+      - alert: PrometheusHeadSeriesHigh
+        expr: prometheus_tsdb_head_series{job="prometheus"} > 75000
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus head series above 75,000
+          description: 'The head contains {{ printf "%.0f" $value }} series. Inspect TSDB cardinality and memory use.'
+
+      # TrueNAS and the repository template use different job names for this exporter.
+      - alert: TrueNASContainersSpaceLow
+        expr: |
+          (node_filesystem_avail_bytes{device="SSD/Containers",mountpoint="/mnt/SSD/Containers",fstype="zfs"} / 1024^3 < 200) >= 100
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: TrueNAS SSD/Containers below 200 GiB free
+          description: '{{ printf "%.2f" $value }} GiB available on the shared dataset. Check growth across containers and snapshots.'
+
+      - alert: TrueNASContainersSpaceLow
+        expr: |
+          node_filesystem_avail_bytes{device="SSD/Containers",mountpoint="/mnt/SSD/Containers",fstype="zfs"} / 1024^3 < 100
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: TrueNAS SSD/Containers below 100 GiB free
+          description: '{{ printf "%.2f" $value }} GiB available on the shared dataset. Check pool capacity, quotas and large consumers.'
+
+      # Combine float and histogram sample counters after computing each rate.
+      - alert: PrometheusIngestionHigh
+        expr: |
+          (sum by (job, instance) (rate(prometheus_tsdb_head_samples_appended_total{job="prometheus"}[5m])) > 3000) <= 5000
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus ingestion above 3,000 samples per second
+          description: 'The five-minute rate is {{ printf "%.1f" $value }} samples per second. Compare scrape volumes and remote writes.'
+
+      - alert: PrometheusIngestionHigh
+        expr: |
+          sum by (job, instance) (rate(prometheus_tsdb_head_samples_appended_total{job="prometheus"}[5m])) > 5000
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus ingestion above 5,000 samples per second
+          description: 'The five-minute rate is {{ printf "%.1f" $value }} samples per second. Check for duplicate senders or changes to scrape intervals.'

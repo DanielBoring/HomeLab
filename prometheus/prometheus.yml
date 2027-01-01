@@ -2,6 +2,9 @@ global:
   scrape_interval: 30s
   evaluation_interval: 30s
 
+rule_files:
+  - /prometheus/capacity.rules.yml
+
 scrape_configs:
   - job_name: prometheus
     static_configs:

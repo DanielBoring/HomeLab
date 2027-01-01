@@ -1,0 +1,109 @@
+rule_files:
+  - capacity.rules.yml
+evaluation_interval: 30s
+tests:
+  - name: warning at the critical boundary and recovery
+    interval: 30s
+    input_series:
+      - series: &blocks 'prometheus_tsdb_storage_blocks_bytes{job="prometheus",instance="local"}'
+        values: '10737418240+0x70 1073741824+0x16'
+      - series: &wal 'prometheus_tsdb_wal_storage_size_bytes{job="prometheus",instance="local"}'
+        values: '1073741824+0x81'
+      - series: &head 'prometheus_tsdb_head_chunks_storage_size_bytes{job="prometheus",instance="local"}'
+        values: '1073741824+0x81'
+      - series: &series 'prometheus_tsdb_head_series{job="prometheus",instance="local"}'
+        values: '75000+0x70 45000+0x16'
+      - series: &free 'node_filesystem_avail_bytes{job="TrueNAS",device="SSD/Containers",fstype="zfs",mountpoint="/mnt/SSD/Containers"}'
+        values: '107374182400+0x70 322122547200+0x16'
+      - series: &float 'prometheus_tsdb_head_samples_appended_total{job="prometheus",instance="local",type="float"}'
+        values: '0+75000x70 5250000+0x16'
+      - series: &hist 'prometheus_tsdb_head_samples_appended_total{job="prometheus",instance="local",type="histogram"}'
+        values: '0+75000x70 5250000+0x16'
+    promql_expr_test:
+      - expr: &firing 'ALERTS{alertstate="firing"}'
+        eval_time: 29m30s
+        exp_samples: []
+      - expr: 'count(ALERTS{alertstate="firing",severity="warning"})'
+        eval_time: 30m
+        exp_samples:
+          - labels: '{}'
+            value: 3
+      # The counter starts at zero, so the 5m rate first exceeds 3000 at 3m30s.
+      - expr: *firing
+        eval_time: 33m30s
+        exp_samples:
+          - labels: 'ALERTS{alertname="PrometheusStorageHigh",alertstate="firing",severity="warning",job="prometheus",instance="local"}'
+            value: 1
+          - labels: 'ALERTS{alertname="PrometheusHeadSeriesHigh",alertstate="firing",severity="warning",job="prometheus",instance="local"}'
+            value: 1
+          - labels: 'ALERTS{alertname="TrueNASContainersSpaceLow",alertstate="firing",severity="warning",job="TrueNAS",device="SSD/Containers",fstype="zfs",mountpoint="/mnt/SSD/Containers"}'
+            value: 1
+          - labels: 'ALERTS{alertname="PrometheusIngestionHigh",alertstate="firing",severity="warning",job="prometheus",instance="local"}'
+            value: 1
+      - expr: &all 'ALERTS'
+        eval_time: 40m
+        exp_samples: []
+
+  - name: critical fires once per signal after 15 minutes
+    interval: 30s
+    input_series:
+      - series: *blocks
+        values: '11811160064+0x70'
+      - series: *wal
+        values: '1073741824+0x70'
+      - series: *head
+        values: '1073741824+0x70'
+      - series: *series
+        values: '75001+0x70'
+      - series: *free
+        values: '107374182399+0x70'
+      - series: *float
+        values: '0+150030x70'
+    promql_expr_test:
+      - expr: *firing
+        eval_time: 14m30s
+        exp_samples: []
+      - expr: 'count(ALERTS{alertstate="firing",severity="critical"})'
+        eval_time: 15m
+        exp_samples:
+          - labels: '{}'
+            value: 3
+      # The synthetic counter needs a full 5m window before exceeding 5000.
+      - expr: *firing
+        eval_time: 20m
+        exp_samples: &critical
+          - labels: 'ALERTS{alertname="PrometheusStorageHigh",alertstate="firing",severity="critical",job="prometheus",instance="local"}'
+            value: 1
+          - labels: 'ALERTS{alertname="PrometheusHeadSeriesHigh",alertstate="firing",severity="critical",job="prometheus",instance="local"}'
+            value: 1
+          - labels: 'ALERTS{alertname="TrueNASContainersSpaceLow",alertstate="firing",severity="critical",job="TrueNAS",device="SSD/Containers",fstype="zfs",mountpoint="/mnt/SSD/Containers"}'
+            value: 1
+          - labels: 'ALERTS{alertname="PrometheusIngestionHigh",alertstate="firing",severity="critical",job="prometheus",instance="local"}'
+            value: 1
+      - expr: *all
+        eval_time: 35m
+        exp_samples: *critical
+
+  - name: exact warning boundaries and unrelated services remain quiet
+    interval: 30s
+    input_series:
+      - series: *blocks
+        values: '6442450944+0x70'
+      - series: *wal
+        values: '1073741824+0x70'
+      - series: *head
+        values: '1073741824+0x70'
+      - series: *series
+        values: '50000+0x70'
+      - series: *free
+        values: '214748364800+0x70'
+      - series: *float
+        values: '0+90000x70'
+      - series: 'prometheus_tsdb_wal_storage_size_bytes{job="alloy",instance="local"}'
+        values: '21474836480+0x70'
+      - series: 'node_filesystem_avail_bytes{job="TrueNAS",device="SSD",fstype="zfs",mountpoint="/mnt/SSD"}'
+        values: '0+0x70'
+    promql_expr_test:
+      - expr: *all
+        eval_time: 35m
+        exp_samples: []
