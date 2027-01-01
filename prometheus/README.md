@@ -49,6 +49,10 @@ Prometheus UI: `https://<PROMETHEUS_DOMAIN>` (via Traefik, LAN only)
 
 ## Adding Scrape Targets
 
+The `grafana-mcp` job reads `http://grafana-mcp:9090/metrics` on the private `monitoring` network. Check `up{job="grafana-mcp"} == 1` and the guardrail counters after test queries. The connector serves these metrics on its own container port. No extra host port is needed.
+
+For an existing deployment, back up the live file first and merge only the new job. The host-mounted configuration can contain site-specific job names. Validate with `promtool check config` before reloading.
+
 Edit `/mnt/SSD/Containers/prometheus/prometheus.yml` on the host:
 
 ```yaml
@@ -61,7 +65,7 @@ scrape_configs:
 The target container must share a Docker network with Prometheus. Use `monitoring` for monitoring services; Traefik's existing `traefik:8082` target uses the shared `traefik` bridge. Neither scrape path requires a published host port. Reload from a shell that can reach the Prometheus container:
 
 ```bash
-docker exec prometheus wget --quiet --method=POST -O- http://localhost:9090/-/reload
+docker exec prometheus wget -q --post-data="" -O- http://localhost:9090/-/reload
 ```
 
 ## OTLP Receiver
