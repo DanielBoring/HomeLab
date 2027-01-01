@@ -7,6 +7,10 @@ scrape_configs:
     static_configs:
       - targets: ["localhost:9090"]
 
+  - job_name: grafana-mcp
+    static_configs:
+      - targets: ["grafana-mcp:9090"]
+
   - job_name: unifipoller
     static_configs:
       - targets: ["unpoller:9130"]
