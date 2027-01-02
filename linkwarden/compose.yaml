@@ -25,7 +25,7 @@ services:
         max-file: "3"
 
   app:
-    image: ghcr.io/linkwarden/linkwarden:v2.16.3@sha256:0664c28a039bda8ffa6663389e8536b2fc717219e329f85b83faca7efed3b144
+    image: ghcr.io/linkwarden/linkwarden:v2.18.0@sha256:10136c166f73e45e7db677bec1a8051353fff44dbef45875621719464f52da0d
     container_name: linkwarden
     restart: unless-stopped
     security_opt:
