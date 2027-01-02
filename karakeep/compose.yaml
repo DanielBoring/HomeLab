@@ -33,7 +33,7 @@ services:
       - "traefik.http.services.karakeep.loadbalancer.server.port=3000"
 
   chrome:
-    image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r2@sha256:c3c6c4c0ec25cc0a843bbf3bc92f51f6c4ba0bbf2bbcbef97854fc83cf88196d
+    image: ghcr.io/karakeep-app/karakeep-chrome:159.0.8154.112-r2@sha256:5c6a96e0e37081912d11e5b1d3ba5be0b12be3e4d869604b54f0a1b24b75d91d
     init: true
     restart: unless-stopped
     networks:
